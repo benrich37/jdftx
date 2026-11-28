@@ -341,6 +341,15 @@ Running:
   which the race described above requires. Pull `544d0e78` or later before rebuilding with `CudaAwareMPI=yes`.
 
 **Anvil state and job-launch path (Anvil session, 2026-11-05; read from files and Slurm, nothing run):**
+> *Anvil, 2026-11-28 (Mac session over ssh: `~/.bashrc_export`, the builds' `STATUS` files, run headers of the outs):*
+> **the production build has the D3 heteronuclear C6 fix.** `$JDFTx_GPU` is
+> `mpirun -np 2 .../Software/JDFTx/build-gpu-projv2-b1829b81/jdftx_gpu` (fork `proj_efficiency_v2` `b1829b81`, contains
+> `b758dd5c`, prints `git hash b1829b8`) since 2026-11-16 21:18 EST, verified that day (gpu-debug job 22260266; its
+> `STATUS` and `.../claude_scratch/build_tests/projv2-b1829b81/RESULTS.md`). Before: `build-gpu` (`52548a96`) up to
+> 2026-11-10, then `build-gpu-eff-4fe71c77` (no fix) 2026-11-10 to 11-16. NO3_ads_gen outs agree: all 91 Anvil runs that
+> started 2026-11-17 to 11-25 printed `b1829b8`, the last `4fe71c7` run started 2026-11-16 18:58, and the 8 jobs that
+> ended 2026-11-26 to 11-28 also ran `b1829b8`. An Anvil out whose last run is `52548a96` or `4fe71c7` is old D3 only
+> because that job ran before the switch. The two bullets below that name `build-gpu` as production are 2026-11-05 state.
 - Builds in the group dir: `build-gpu/` (2026-09-21, the `52548a96` build above) and `build-gpu-cur/` (2026-10-22). The
   shared `jdftx-git` is now at upstream `e305ab5d`, which contains `544d0e78`. Both builds have `CudaAwareMPI=OFF`,
   `CMAKE_CUDA_ARCHITECTURES=80` and profiling on. **Both have an empty `CMAKE_BUILD_TYPE`**, and `flags.make` shows
