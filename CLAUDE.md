@@ -730,6 +730,14 @@ Written by the Mac (arm64) session, 2026-11-13; all tests CPU-only on the Mac, n
   names and formats are unchanged, and `AO` is now rejected at parsing. Uncommitted on `0017864d` (`Dump.h`, `Dump.cpp`,
   `commands/dump.cpp`). Dumps identical to before (S byte-identical, H to 4e-15), all checks above rerun and passing.
   The test scripts take `AO=AO` in the environment for builds from before the split.
+  *Mac, 2026-12-07:* **merged back into one variable, `AOmatrices`** (Shankar's review request, the user agreed):
+  `dump <freq> AOmatrices` writes both aoOverlap and aoHamiltonian (names and formats unchanged) from one branch in
+  `Dump.cpp` with one orbital build per state; `AtomicOverlap`, `AtomicHamiltonian` and `AO` are rejected at parsing.
+  Uncommitted on `3819c5e8`. Rebuilt branch build vs the 2026-11-13 reference dumps (NH4+ CANDLE, Ni +U, Ni vector-spin,
+  Si mGGA; np 1 and 2): S and H within 3.4e-14, except Ni vector-spin H at np=2 (6e-3, the upstream XC bug below).
+  Script and output: `lowdin_dumps_tests/merged_aomatrices/` (`run.sh`, `results.txt`). Inputs written for `9b3e4f56`
+  builds (`dump End AtomicOverlap AtomicHamiltonian`, e.g. in research `crawfish/anl/`) need `AOmatrices` once their
+  build is rebuilt from the merged code; `crawfish_all`'s `crystal-orbital` still expands to `AO`.
 - Band-sum convergence (Mac, 2026-11-13; `lowdin_dumps_tests/band_convergence/`: `run.sh`, `convergence.py`,
   `summary.txt`, `convergence.png`). With elec-n-bands = nbasis (start from `wavefunction read` of C = I/sqrt(detR);
   LCAO and the bandwidth-limited random start are numerically singular there), ortho band sums equal I and
