@@ -500,6 +500,17 @@ ids and next steps: `/projects/beri9208/jdftx_builds/HANDOFF.md` (copy on the Ma
   core-hours within noise; 4+ threads per rank or 18 x 2 cost 30-90% more (grid and fluid work repeats in every rank).
   Job settings (2026-11-22): `-t 24:00:00` (a killed opt restarts from LCAO) and, for one-node jobs,
   `OMPI_MCA_pml=ob1 OMPI_MCA_btl=self,vader` (the default UCX pml warned "VM_UNMAP ... may cause data corruption").
+- **Upstream 77f17c04 CPU build and SG15 solvated runs on CPU** (Alpine, 2026-12-11, crawfish benchmark; record
+  `~/vs/research/crawfish/anl/pseudo_type_comparison/mol_benchmark/phase0/alpine/README.md`, handoff section
+  "crawfish pseudopotential benchmark"). `build-cpu-v2thr-upstream-77f17c04` (threaded MKL, as the `cpu` channel's
+  build; not promoted) dumps `AOmatrices`. Against SMAL's OpenBLAS + FFTW build of the same commit on the same HCN state:
+  aoOverlap 1.75e-13 apart (SMAL vs SMAL: bit-identical), aoHamiltonian 3.6e-13 Eh dump-only and 1.5e-9 Eh after the SCF,
+  F 3e-11 Ha, pair ipCOHP within 1e-6 eV: expect library-level roundoff across machines, not bit identity. Profiling
+  builds print PROFILER / MEMUSAGE lines after `Done!`, so check `^Done!` anywhere, not the last line. Solvated SG15
+  40/240 (CANDLE, 270^3 grid, H2O) with b1829b81 on 12 CPU threads: 38.2 GiB MaxRSS in the first solvated SCF (7 GB in
+  vacuum; a 4-thread office probe was OOM-killed at 29 GB) and 108-403 s per solvated electronic iteration (two
+  LinearPCM solves each) against ~12 s in vacuum. GBRV solvated H2O was ~20x faster on an A100 slice, so large solvated
+  grids are likely cheaper on GPU (untested at this cutoff).
 
 ### mbook2019 (Ben's home CPU server: 2019 MacBook Pro 16", Ubuntu 26.04)
 
