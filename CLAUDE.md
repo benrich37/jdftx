@@ -903,3 +903,43 @@ longer matters for new `psubmit.sh` files. The open question is answered: the no
 adsorbate slabs on 40GB nodes (peak ~45 GiB/GPU, OOM); managed `4fe71c77` runs them there at 18.3 s/iter (220-228 atoms) and
 ~25 s/iter (242-266 atoms) in restart runs, ~1.55x slower than `default` on 80GB, and 24 such 5 h jobs ran on 2026-11-01/02
 without an OOM. Queue wait decides: 40GB 3-5 h jobs ~24 h vs 80GB ~214 h median on 2026-11-02/03.
+
+## Branch notes: analytic orbital forces (`analytic_dof`)
+
+Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **Local only: never pushed, never sent
+upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
+Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
+response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
+- Branches (one repo): `analytic_dof` 3da8a26e = upstream master 34880607 + `analytic_dof_a` (3aa9f6e6, output and
+  multi-atom modes) + `analytic_dof_b` (6492589f, z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof`,
+  `..._a`, `..._b`; builds `build_analytic_dof_claude` (integration), `build_analytic_dof_{a,b}_claude`; untouched baseline
+  `jdftx_upstream_34880607` / `build_upstream_34880607_claude`. A fix of the Isolated + embed explicit local term was in
+  progress on `analytic_dof_a` at the time of writing (see last bullet); check `git log analytic_dof_a` before using.
+- Input (closed shell): the usual gas input with `spintype no-spin`, no `elec-smearing`, no `elec-n-bands` (all bands
+  occupied), `electronic-minimize energyDiffThreshold 1e-12` (never `electronic-scf` here), `symmetries none` when more
+  than one atom moves, then `perturb-minimize nIterations 300 algorithm MINRES residualTol 1e-7 residualDiffThreshold 1e-8`
+  and one `perturb-ion <sp> <at> <dx0> <dx1> <dx2>` line per moving atom (0-based species / atom; vector in the
+  `coords-type` frame, not normalized, everything linear in it). A displacement pattern = one line per atom with its
+  displacement per bohr of the pattern coordinate (fractional: (f_p - f_m)/(2 dR in bohr)); the result is then d eps/ds in
+  Ha/bohr (x 51.422 = eV/Å). Open shell: `spintype z-spin`, no smearing, `elec-initial-magnetization <M> no` (fixed integer
+  fillings filling the lowest bands; O2: 2), `elec-n-bands` as wanted with `converge-empty-states yes`.
+- Output: out-file table after "Eigenvalue derivatives along the perturb-ion mode": `dEps <q> <band> <eps> <dEps> <dEpsDiag>
+  <-eps*dO_nn>` (dEps = block eigenvalues inside degenerate sets of consecutive bands within 1e-4 Ha, sorted ascending; the
+  diagonal otherwise), plus "Ground state: ||grad*F|| / ||HC*F||, max ||offdiag(Hsub)||" and "Perturbation solve:
+  ||A.x + b|| / ||b||" (true residual: trust it over the MINRES line). Files via `dump-name`: `$VAR.dEps` (float64,
+  eigenvals layout), `$VAR.dHpert` = C^dH_tot C and `$VAR.dOpert` = C^dO C (complex128, nStates x nBands x nBands,
+  column-major). Mixing coefficient (dH_mn - eps_n dO_mn)/(eps_n - eps_m); dHsub's own off-diagonals are gauge-dependent.
+- Checked (Mac, 4 threads): N2 / CO / CN- / P2 / SiO / O2 against the benchmark's ±0.01 Å central differences within
+  0.005 eV/Å except CO SG15 40 Ha (0.0125 eV/Å: grid-registry ripple, a rigid translation gives up to 1.7e-3 Ha/bohr; FD at
+  ±0.005 bohr agrees with analytic to 0.0009 eV/Å); z-spin O2 / S2 / SO to ~2e-5 Ha/bohr incl. empty minority 1pi_g;
+  dH Hermitian to 1e-12; mode = sum of single-atom runs to 1e-9; z-spin M = 0 equals no-spin to 5e-7.
+- Limits: fixed integer fillings only (0 or 1; smearing and fractional fillings refused, including uniform fractional
+  scalar fillings that upstream accepted: a regression); Gamma / commensurate only for spin; no noncollinear, EXX, +U,
+  meta-GGA, fluids; MPI > 1 process untested; spin uses a finite-difference XC kernel (MINRES floors near 1e-8 relres:
+  use residualTol 1e-7, watch the true residual); empty-band dEps valid only if the empty bands are converged; under
+  `coulomb-interaction Isolated` + `coulomb-truncation-embed` the explicit local term has a face term that biases
+  near-vacuum levels (eps > ~ -0.02 Ha; N2 diffuse empty band 33 %), bound levels unaffected (fix: differentiate the
+  point charge before the Coulomb operator in `getdVsclocTau`, in progress on `analytic_dof_a`).
+- Upstream bugs found, not fixed: `core/ScalarFieldArray.h:126` `operator-(const&, &&)` returns in2 - in1; perturb-test's
+  dgradpsi check fails on random states by design (Cholesky vs symmetric orthonormalization); the die at
+  `PerturbationSolver.cpp` ~129 names a nonexistent command (it is `perturb-minimize`).
