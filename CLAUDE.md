@@ -910,11 +910,12 @@ Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **L
 upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
 Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
 response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
-- Branches (one repo): `analytic_dof` 3da8a26e = upstream master 34880607 + `analytic_dof_a` (3aa9f6e6, output and
-  multi-atom modes) + `analytic_dof_b` (6492589f, z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof`,
-  `..._a`, `..._b`; builds `build_analytic_dof_claude` (integration), `build_analytic_dof_{a,b}_claude`; untouched baseline
-  `jdftx_upstream_34880607` / `build_upstream_34880607_claude`. A fix of the Isolated + embed explicit local term was in
-  progress on `analytic_dof_a` at the time of writing (see last bullet); check `git log analytic_dof_a` before using.
+- Branches (one repo): `analytic_dof` d8b44c2e = upstream master 34880607 + `analytic_dof_a` (output and multi-atom modes;
+  d8b44c2e adds the Isolated + embed fix, the empty-band check and |deps| degeneracy grouping) + `analytic_dof_b` (6492589f,
+  z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof`, `..._a`, `..._b`; builds
+  `build_analytic_dof_claude` (integration; library relinked at d8b44c2e on 2026-12-17 22:14 EST, but its banner still
+  prints the configure-time hash 3da8a26e), `build_analytic_dof_{a,b}_claude`; untouched baseline `jdftx_upstream_34880607` /
+  `build_upstream_34880607_claude`.
 - Input (closed shell): the usual gas input with `spintype no-spin`, no `elec-smearing`, no `elec-n-bands` (all bands
   occupied), `electronic-minimize energyDiffThreshold 1e-12` (never `electronic-scf` here), `symmetries none` when more
   than one atom moves, then `perturb-minimize nIterations 300 algorithm MINRES residualTol 1e-7 residualDiffThreshold 1e-8`
@@ -936,10 +937,15 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
 - Limits: fixed integer fillings only (0 or 1; smearing and fractional fillings refused, including uniform fractional
   scalar fillings that upstream accepted: a regression); Gamma / commensurate only for spin; no noncollinear, EXX, +U,
   meta-GGA, fluids; MPI > 1 process untested; spin uses a finite-difference XC kernel (MINRES floors near 1e-8 relres:
-  use residualTol 1e-7, watch the true residual); empty-band dEps valid only if the empty bands are converged; under
-  `coulomb-interaction Isolated` + `coulomb-truncation-embed` the explicit local term has a face term that biases
-  near-vacuum levels (eps > ~ -0.02 Ha; N2 diffuse empty band 33 %), bound levels unaffected (fix: differentiate the
-  point charge before the Coulomb operator in `getdVsclocTau`, in progress on `analytic_dof_a`).
+  use residualTol 1e-7, watch the true residual); empty-band dEps valid only if the empty bands are converged (d8b44c2e
+  prints "Empty bands: ||grad*(1-F)|| / ||HC*(1-F)||" and warns above 1e-5; N2 in a 10 Å box with `converge-empty-states
+  yes` still showed 1e-4). Isolated + embed: upstream's explicit local term `-D(Vlocps)` had a face term (D on the
+  periodic repeat of the embedded long-range potential) that biased near-vacuum levels (N2 diffuse empty band 33 %); fixed in
+  d8b44c2e by differentiating the point charge before the Coulomb operator in `getdVsclocTau` (bound levels move <= 2e-9
+  Ha/bohr, Periodic unchanged, perturb-test atom lines under embed 2e-2 -> 2e-7; the N2 diffuse band then sits 1-3 % from
+  FD, likely its own empty-band convergence). `SpringConstant::dsqEloc` has the same non-commutation, not fixed (comment).
+- Grid registry (egg-box) bounds the DOF of SG15 at 40 / 160 Ha: a rigid translation of CO gives |dEps| up to 1.73e-3
+  Ha/bohr (0.089 eV/Å), 4.8e-4 (0.025 eV/Å) at `elec-cutoff 40 320` (10 Å box), so it is mostly the density grid.
 - Upstream bugs found, not fixed: `core/ScalarFieldArray.h:126` `operator-(const&, &&)` returns in2 - in1; perturb-test's
   dgradpsi check fails on random states by design (Cholesky vs symmetric orthonormalization); the die at
   `PerturbationSolver.cpp` ~129 names a nonexistent command (it is `perturb-minimize`).
