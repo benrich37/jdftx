@@ -910,11 +910,14 @@ Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **L
 upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
 Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
 response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
-- Branches (one repo): `analytic_dof` d8b44c2e = upstream master 34880607 + `analytic_dof_a` (output and multi-atom modes;
+- Branches (one repo): `analytic_dof` **417b5410** (2026-12-18, k-points item, fast-forward of `analytic_dof_kpts_a`) =
+  d8b44c2e + 4 commits (below); d8b44c2e = upstream master 34880607 + `analytic_dof_a` (output and multi-atom modes;
   d8b44c2e adds the Isolated + embed fix, the empty-band check and |deps| degeneracy grouping) + `analytic_dof_b` (6492589f,
-  z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof`, `..._a`, `..._b`; builds
-  `build_analytic_dof_claude` (integration; library relinked at d8b44c2e on 2026-12-17 22:14 EST, but its banner still
-  prints the configure-time hash 3da8a26e), `build_analytic_dof_{a,b}_claude`; untouched baseline `jdftx_upstream_34880607` /
+  z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof` (now at 417b5410), `..._a`, `..._b`,
+  `..._kpts_a`, `..._kpts_b` (`analytic_dof_kpts_b` has no commits); builds `build_analytic_dof_kpts_claude` (417b5410,
+  banner prints 417b5410: the current build), `build_analytic_dof_claude` (kept as the d8b44c2e reference; library relinked
+  at d8b44c2e on 2026-12-17 22:14 EST, but its banner still prints the configure-time hash 3da8a26e; never rebuild it: its
+  source worktree has moved to 417b5410), `build_analytic_dof_{a,b}_claude`; untouched baseline `jdftx_upstream_34880607` /
   `build_upstream_34880607_claude`.
 - Input (closed shell): the usual gas input with `spintype no-spin`, no `elec-smearing`, no `elec-n-bands` (all bands
   occupied), `electronic-minimize energyDiffThreshold 1e-12` (never `electronic-scf` here), `symmetries none` when more
@@ -937,9 +940,53 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   meets analytic to 0.0010, Richardson to 0.0003). dH Hermitian to 1e-12; mode = sum of single-atom runs to 1e-9; z-spin
   M = 0 equals no-spin to 5e-7; d8b44c2e vs 3da8a26e reruns <= 3.1e-7 Ha/bohr. Open shells: true residual 1e-6 to 2e-5
   although MINRES reports 1e-7 (levels still within 0.0022 eV/Å). Table: crawfish `analytic_dof/analytic_compare.csv`.
+- **k-points and MPI (2026-12-18, Mac, team of lead + Fable advisor + two Opus coders + Opus tester; 417b5410).**
+  Commits on top of d8b44c2e: f7826987 `Symmetries.cpp` (calcSymmetries ~444, checkSymmetries ~699): the
+  perturbed-atom filter compared rot*pos + a with pos exactly; op.a is wrapped to [-0.5, 0.5), so true symmetries that
+  map the atom onto a periodic image were dropped, and the kept set need not be a group (O2 along z at fractional
+  (0.3, 0, z) in a cubic box died "do not seem to form a group"); now modulo lattice vectors with the file's own idiom.
+  aaf7d02f: the fillings check (checkSupportedFeatures) and the aufbau check die on all processes (they looked at local
+  states only: on np 2 the message was lost / the run hung). dfbfcbe2: `dHtau` passed `eVars.F[qnum.index()]`
+  (QuantumNumber::index() is the SPIN index) to EnlAndGrad: every run on > 1 process at k-points died at the
+  `operator*` assert; now the state's own F (an upstream bug, same lines in 34880607; 1-process numbers unaffected:
+  F only enters the discarded energy). 417b5410: with z-spin + converge-empty-states the fixed-H band minimize after the
+  SCF also moves the occupied orbitals, so the rebuilt Hsub has off-diagonals of gradient size (1.8e-6 tripped the
+  1e-6 eigenvector die on an O2 crystal); Hsub is now diagonalized within the occupied and within the empty block
+  (density unchanged) when the in-block off-diagonal exceeds 1e-8 (no-spin closed shells never fire it: stored runs
+  bit-identical), the die looks at those blocks only, and the occupied-empty norm is printed on the "Empty bands" line.
+  Input at k-points: as above plus `kpoint-folding`, optionally `kpoint` for a shifted mesh, `dump End ... Kpoints` (the
+  table has no k or spin column). Automatic symmetries work for ONE perturb-ion line (group reduced to the ops fixing
+  that atom and its direction, mesh reduced by them and by time reversal); a multi-atom mode needs `symmetries none`.
+  A shifted mesh with symmetries on can print "WARNING: k-mesh symmetries are a subgroup" (fcc / hexagonal): results
+  then differ from `symmetries none` by design. The FFT box depends on the symmetry list: pin `fftbox` when comparing
+  symmetric and non-symmetric runs. Layout: nStates = nk x nSpins, q = ik + s*nk (s = 0 up = spin +1, s = 1 down; both
+  spin blocks list the same k in the same order); `$VAR.kPts` one line per state `q [ k0 k1 k2 ] weight [spin +1|-1]`
+  (k in reciprocal-lattice fractions, weights incl. the spin factor, sum 2); `$VAR.dEps` float64 [q][band];
+  `$VAR.dHpert`/`dOpert` complex128, element (m,n) of state q at q*nB^2 + n*nB + m (numpy reshape(nS,nB,nB).swapaxes(1,2)).
+  The reduced k list belongs to the mode (another atom or direction gives another list): match k across runs by
+  coordinate (k or -k mod G, same spin), never by q. MPI: `mpirun -np N jdftx -c 1`; np > nStates works.
+  Checked on 417b5410 (crawfish `analytic_dof/kpts.py`, tables `kpts_compare.csv`, `kpts_tests.csv`; calcs
+  `~/calcs_local/research/crawfish/anl/dof_papers/analytic_dof/runs/kpts/campaign/417b5410/`): against own central FD
+  (SCF 1e-12, h = 0.005 and 0.01 bohr, Richardson, levels followed in degenerate clusters), every level within
+  0.005 eV/Å and every sign class equal: Si SG15 4x4x4 (3 directions + atom 1, automatic symmetries) max 5.2e-5 eV/Å;
+  c-BN GBRV 20/80 shifted 4x4x4 two-atom mode 2.1e-4; buckled h-BN SG15 6x6x1 Slab 001 with / without embed, B along z
+  4.7e-4 and in-plane 1.4e-4 / 2.4e-4 (in-plane: steps 0.00125/0.0025, see below); O2 crystal z-spin GBRV shifted
+  2x2x2 1.27e-3 (FD points from LCAO: restarted from the reference state the z-spin minimizer stalls on the
+  subspace-rotation path and fakes convergence). Noise-free: 3x1x1 supercell at Gamma vs primitive with
+  `kpoint-folding 3 1 1` (Si 4.2e-8, c-BN 2.4e-8 Ha/bohr); symmetric vs full mesh 2e-8..3e-7 (z-spin 1.3e-5);
+  np 2 / 4 vs 1 reading one state <= 1e-11 (Si), np 3 vs 1 z-spin 7.6e-11 dEps / 4.7e-10 dHpert, end to end 3e-8 /
+  8e-7; mode = sum of single-atom runs 5e-12 (dHpert 1e-16); z-spin M = 0 = no-spin 2.6e-8; crystal moved by whole grid
+  steps 8e-8; dEps(-k) = dEps(k) and dEps(Rk) = dEps(k) <= 7.6e-7. Gamma molecules unchanged (N2, O2, CO vs stored
+  <= 3.2e-7 Ha/bohr); smoke: no new perturb-test failure, the R2 embed atom checks pass now. MINRES no-spin floor
+  ~3e-8 true residual (ground-state gradient limit): never ask residualTol below 1e-7; z-spin residualTol 1e-9 diverges.
+  Grid registry, new form: with B exactly on an FFT grid point, eps of the in-plane h-BN mode is sharp on a ~0.005 bohr
+  scale (PBE reduced gradient at the B nucleus, whose valence pseudo-density has a hole): FD at 0.005/0.01 misses by up to
+  0.011 eV/Å with non-h^2 step dependence, FD at 0.00125/0.0025 meets the analytic value; both atoms moved off the grid
+  points, or LDA, give pure h^2 and 2.5e-5 / 2.6e-4 eV/Å at standard steps. The analytic value is the exact derivative of
+  the discretized problem there.
 - Limits: fixed integer fillings only (0 or 1; smearing and fractional fillings refused, including uniform fractional
-  scalar fillings that upstream accepted: a regression); Gamma / commensurate only for spin; no noncollinear, EXX, +U,
-  meta-GGA, fluids; MPI > 1 process untested; spin uses a finite-difference XC kernel (MINRES floors near 1e-8 relres:
+  scalar fillings that upstream accepted: a regression); commensurate (q = 0) only for spin; no noncollinear, EXX, +U,
+  meta-GGA, fluids; spin uses a finite-difference XC kernel (MINRES floors near 1e-8 relres:
   use residualTol 1e-7, watch the true residual); empty-band dEps valid only if the empty bands are converged (d8b44c2e
   prints "Empty bands: ||grad*(1-F)|| / ||HC*(1-F)||" and warns above 1e-5; N2 in a 10 Å box with `converge-empty-states
   yes` still showed 1e-4). Isolated + embed: upstream's explicit local term `-D(Vlocps)` had a face term (D on the
@@ -953,4 +1000,9 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   uncertainty of the analytic value (user's decision 2026-12-17; no denser grid).
 - Upstream bugs found, not fixed: `core/ScalarFieldArray.h:126` `operator-(const&, &&)` returns in2 - in1; perturb-test's
   dgradpsi check fails on random states by design (Cholesky vs symmetric orthonormalization); the die at
-  `PerturbationSolver.cpp` ~129 names a nonexistent command (it is `perturb-minimize`).
+  `PerturbationSolver.cpp` ~129 names a nonexistent command (it is `perturb-minimize`). Found 2026-12-18: reading a
+  fillings file (`initial-state` with `$VAR.fillings`) on a mesh whose weights are not binary fractions recomputes
+  nElectrons as 8.000000000000002 and `ceil` in ElecInfo.cpp ~166-182 then demands one band more ("4 bands insufficient
+  for 8 electrons") when nBands = occupied (the harness reads wavefunctions only: `wavefunction read`); ElecInfo.cpp:127
+  (fillings-file range check) dies on one process only; `perturb/LinearSolver.h:240`'s stop message prints residualTol
+  where it means residualDiffThreshold, and its MINRES has no best-iterate guard.
