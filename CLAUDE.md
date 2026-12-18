@@ -930,10 +930,13 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   ||A.x + b|| / ||b||" (true residual: trust it over the MINRES line). Files via `dump-name`: `$VAR.dEps` (float64,
   eigenvals layout), `$VAR.dHpert` = C^dH_tot C and `$VAR.dOpert` = C^dO C (complex128, nStates x nBands x nBands,
   column-major). Mixing coefficient (dH_mn - eps_n dO_mn)/(eps_n - eps_m); dHsub's own off-diagonals are gauge-dependent.
-- Checked (Mac, 4 threads): N2 / CO / CN- / P2 / SiO / O2 against the benchmark's ±0.01 Å central differences within
-  0.005 eV/Å except CO SG15 40 Ha (0.0125 eV/Å: grid-registry ripple, a rigid translation gives up to 1.7e-3 Ha/bohr; FD at
-  ±0.005 bohr agrees with analytic to 0.0009 eV/Å); z-spin O2 / S2 / SO to ~2e-5 Ha/bohr incl. empty minority 1pi_g;
-  dH Hermitian to 1e-12; mode = sum of single-atom runs to 1e-9; z-spin M = 0 equals no-spin to 5e-7.
+- Checked (Mac, 4 threads; final, 2026-12-17 23:06): the 15 priority molecules (N2, CO, P2, SiO, BF, NO+, CN-, NH3, PH3,
+  NF3, CH2O; z-spin O2, S2, SO) on GBRV 20 Ha and SG15 40 Ha against the benchmark's ±0.01 Å central differences: 160 / 164
+  levels within 0.005 eV/Å (median 0.0007), 164 / 164 sign classes at 0.05 eV/Å equal to FD and to PySCF CPKS. The 4
+  misses are CO SG15 40 Ha (to 0.0125 eV/Å): the stored FD's step error on the grid-registry ripple (FD at ±0.005 bohr
+  meets analytic to 0.0010, Richardson to 0.0003). dH Hermitian to 1e-12; mode = sum of single-atom runs to 1e-9; z-spin
+  M = 0 equals no-spin to 5e-7; d8b44c2e vs 3da8a26e reruns <= 3.1e-7 Ha/bohr. Open shells: true residual 1e-6 to 2e-5
+  although MINRES reports 1e-7 (levels still within 0.0022 eV/Å). Table: crawfish `analytic_dof/analytic_compare.csv`.
 - Limits: fixed integer fillings only (0 or 1; smearing and fractional fillings refused, including uniform fractional
   scalar fillings that upstream accepted: a regression); Gamma / commensurate only for spin; no noncollinear, EXX, +U,
   meta-GGA, fluids; MPI > 1 process untested; spin uses a finite-difference XC kernel (MINRES floors near 1e-8 relres:
@@ -945,7 +948,9 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   Ha/bohr, Periodic unchanged, perturb-test atom lines under embed 2e-2 -> 2e-7; the N2 diffuse band then sits 1-3 % from
   FD, likely its own empty-band convergence). `SpringConstant::dsqEloc` has the same non-commutation, not fixed (comment).
 - Grid registry (egg-box) bounds the DOF of SG15 at 40 / 160 Ha: a rigid translation of CO gives |dEps| up to 1.73e-3
-  Ha/bohr (0.089 eV/Å), 4.8e-4 (0.025 eV/Å) at `elec-cutoff 40 320` (10 Å box), so it is mostly the density grid.
+  Ha/bohr (0.089 eV/Å), 4.8e-4 (0.025 eV/Å) at `elec-cutoff 40 320` (10 Å box), so it is mostly the density grid. It
+  depends on the molecule: NF3 0.0094, NH3 0.0065 eV/Å at 40 / 160; GBRV 20 Ha NF3 0.0016. Reported as the grid
+  uncertainty of the analytic value (user's decision 2026-12-17; no denser grid).
 - Upstream bugs found, not fixed: `core/ScalarFieldArray.h:126` `operator-(const&, &&)` returns in2 - in1; perturb-test's
   dgradpsi check fails on random states by design (Cholesky vs symmetric orthonormalization); the die at
   `PerturbationSolver.cpp` ~129 names a nonexistent command (it is `perturb-minimize`).
