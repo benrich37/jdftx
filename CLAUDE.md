@@ -910,14 +910,18 @@ Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **L
 upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
 Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
 response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
-- Branches (one repo): `analytic_dof` **636303ea** (2026-12-18, +U item, fast-forward of `analytic_dof_plusU_b`, which
-  merged `analytic_dof_plusU_a`) = 417b5410 + the +U commits (below); 417b5410 (k-points item, fast-forward of
+- Branches (one repo): `analytic_dof` **06ba7000** (2026-12-19, fluids item: fast-forward to 69c9e369, the merge of
+  `analytic_dof_fluid_b` (spin kernel) with `analytic_dof_fluid_a` 5e0cbf8c, then a merge of `analytic_dof_fluid_a`
+  4bd68c85) = 636303ea + the fluid and spin-kernel commits (below); 636303ea (+U item, fast-forward of
+  `analytic_dof_plusU_b`, which merged `analytic_dof_plusU_a`) = 417b5410 + the +U commits (below); 417b5410 (k-points item, fast-forward of
   `analytic_dof_kpts_a`) = d8b44c2e + 4 commits (below);
   d8b44c2e = upstream master 34880607 + `analytic_dof_a` (output and multi-atom modes;
   d8b44c2e adds the Isolated + embed fix, the empty-band check and |deps| degeneracy grouping) + `analytic_dof_b` (6492589f,
-  z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof` (now at 636303ea), `..._a`, `..._b`,
-  `..._kpts_a`, `..._plusU_a` (832245ac), `..._plusU_b` (636303ea) (`..._kpts_b` and its empty branch were removed);
-  builds `build_analytic_dof_plusU_claude` (636303ea, banner prints 636303ea: the current build; the coder builds
+  z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof` (now at 06ba7000), `..._a`, `..._b`,
+  `..._kpts_a`, `..._plusU_a` (832245ac), `..._plusU_b` (636303ea), `..._fluid_a` (4bd68c85), `..._fluid_b` (69c9e369)
+  (`..._kpts_b` and its empty branch were removed); builds `build_analytic_dof_fluid_claude` (06ba7000, banner prints
+  06ba7000: the current build; the coder builds `build_analytic_dof_fluid_{a,a2,b}_claude` were deleted),
+  `build_analytic_dof_plusU_claude` (the 636303ea reference; never rebuild it; its coder builds
   `build_analytic_dof_plusU_{a,b}_claude` were deleted), `build_analytic_dof_kpts_claude` (the 417b5410 reference,
   banner 417b5410; never rebuild it), `build_analytic_dof_claude` (kept as the d8b44c2e reference; library relinked
   at d8b44c2e on 2026-12-17 22:14 EST, but its banner still prints the configure-time hash 3da8a26e; never rebuild it: its
@@ -1052,13 +1056,75 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   O2 crystal 1.9e-10 Ha/bohr (same-build run-to-run 5.4e-10). Hessian symmetry (636303ea diagnostic): no-spin N2
   1.3e-14 with U, Si 7e-15; z-spin O2 SG15 2.5e-3 with U, 2.6e-4 without, MnH 1.6e-5 / 4.6e-6. The z-spin asymmetry is
   the finite-difference XC kernel's (`ExCorr::get_dVxc`; the ratio equals the grid volume element with and without U),
-  not U's; it sets the MINRES floor of open shells.
+  not U's; it set the MINRES floor of open shells until f46acb10 (next bullet).
+- **Implicit solvent and the spin XC kernel (2026-12-19, Mac, team of lead + Fable advisor + two Opus coders + Opus
+  tester; 06ba7000).** `perturb-ion` with `fluid LinearPCM` (pcm-variant GLSSA13, the default, or CANDLE), with or
+  without ionic screening (`fluid-cation` / `fluid-anion`), neutral and charged solutes, NC and ultrasoft, Gamma and
+  k-points (Slab + embed), several MPI processes, with add-U and with z-spin. Commits on top of 636303ea:
+  Task 0 (spin XC kernel; `analytic_dof_fluid_b`): f46acb10 `ExCorr::getSecondDerivativesSpin`, an exact per-point
+  5x5 two-spin kernel in (n_up, n_dn, sigma_uu, sigma_ud, sigma_dd) from central differences of the analytic first
+  derivatives (steps: n_s 1e-7 relative; sigma_ss eps (sigma_ss + 60.77 n_s^(8/3)); sigma_ud (eps/2)(sigma_uu +
+  sigma_dd + floors); the lower stencil capped so every sigma stays >= 0 and densities at 0; rows masked below n_s
+  5e-10 (density) / n_tot 1e-9 (sigma)), cached by updateExcorrCache, used by get_dVxc for nCount 2; spin no longer
+  forces the global-step finite-difference kernel (libXC + spin and meta-GGA still do). 0e1b6580: perturb-test kernel
+  check per channel. Fluid (`analytic_dof_fluid_a`, merged as 69c9e369 and 06ba7000): 60941c85, 781b68ec, 5e0cbf8c,
+  1a9b087a, 28fa7656, 5cd453d5, 4bd68c85. `PerturbationSolver::getdVfluid(drho, dnCavity, m)` (~1142) is a central
+  difference of the fluid potential d_fluid + V_cavity through the fluid's own interface (set, solve,
+  get_Adiel_and_grad) with the inputs built as ElecVars::EdensityAndVscloc builds them (nCavity = n + nCore +
+  nChargeball, rho = n + rhoIon + rhoExternal): response in getdVsclocPsi (dn into both rho and nCavity, step
+  1e-7 |n| / |dn|), explicit term in getdVsclocTau (-D of the moved atom's ion-width-smoothed rhoIon and of nCore, with
+  the atom itself moved by a fixed 1e-4 bohr in atpos during set, which CANDLE's full core and dispersion read). Each
+  ± solve is `solveBest` (~1111): LinearSolvable::solve's PCG operation for operation on the fluid-grid right-hand
+  side (one `friend class PerturbationSolver;` in fluid/PCM.h), threshold 1e-15 of the reference charge's residual
+  measure, returning the lowest-residual iterate and stopping 60 iterations after the last new best; the reference is
+  polished once per call and the -h solve starts at 2 phi0 - phi(+h); the reference state is restored (polished)
+  afterwards. Every new line sits behind `eVars.fluidSolver`: runs without a fluid are unchanged. The run prints
+  `getdVfluid: n of m fluid solves stopped at their best iterate, max best/r0 of the stalled solves = X` after the
+  true residual, and a WARNING when X > 1e-4.
+  Input: the recipes above plus the fluid lines (`fluid LinearPCM`, `fluid-solvent H2O`, optionally `pcm-variant
+  CANDLE`, `fluid-cation Na+ 0.1`, `fluid-anion F- 0.1`) and `fluid-minimize knormThreshold 1e-15` in the SCF AND in
+  every run that reads its state (production's 1e-13 moves levels by up to 5.5e-7 Ha; a one-time WARNING fires above
+  3e-8 of the reference measure). `fluid-initial-state` is optional (3e-11 Ha/bohr). With Isolated or Slab truncation
+  keep `coulomb-truncation-embed` (JDFTx then runs the fluid with a periodic kernel on the doubled box).
+  Checked on 06ba7000 (crawfish `analytic_dof/fluid.py`, tables `fluid_compare.csv`, `fluid_tests.csv`; calcs
+  `~/calcs_local/research/crawfish/anl/dof_papers/analytic_dof/runs/fluid/`) against own central FD from the 636303ea
+  calibration (SCF 1e-12 with fluid-minimize 1e-15, h 0.005 / 0.01 bohr, Richardson; clusters under 1e-4 Ha by sum):
+  345 / 347 levels within 0.005 eV/Å, every sign class (0.05 eV/Å) equal. H2O GBRV 16 bohr cube, one O-H bond moved,
+  GLSSA13: Periodic 4 / 4 max 1.6e-4 eV/Å, null fluid (epsilon 1, no cavity tension) 4.4e-5, Isolated + embed 1.9e-4;
+  CANDLE 3.8e-5; CANDLE + 0.1 M Na+ / F- 3.4e-4; OH- (CANDLE + ions) 2.1e-3; SG15 40 Ha H2O 1.2e-4, OH- 4.6e-4; buckled
+  h-BN SG15 6x6x1 Slab + embed, B along z: GLSSA13 144 / 144 2.1e-4, CANDLE + ions 144 / 144 5.3e-4 (its FD's uniform
+  part is uncertain by +-8e-4: Richardson at 0.0025 / 0.005 vs 0.005 / 0.01); CO + `O p 0.2`, CANDLE + ions 5 / 5 3.9e-3
+  (a pi pair; straight pairing 3e-4); O2 z-spin CANDLE 12 / 14 (minority pi / pi* pairs split < 1e-4 Ha; straight
+  pairing <= 4e-4, sums <= 6.7e-4; the no-fluid twin misses the same); production NO2+ in its 37.8 bohr box, CANDLE +
+  ions, 8 / 8 2.0e-4 (3127 s, 17.2 GB; SCF 14.6 GB; FD pair 1423 s). Fluid contribution FD(fluid) - FD(no fluid), max
+  per case 0.15-1.5 eV/Å. True residuals 5.5e-8..1.1e-7 in 17-25 MINRES iterations. Noise-free: null fluid = no-fluid
+  twin to 5e-11 Ha/bohr; without fluid-initial-state 8e-11; dHpert Hermitian <= 3.5e-14; refusals 11 / 11. Kept
+  failing: mode = sum of single-atom runs 7.0e-9 (twin 3.1e-9, kpts' TIGHT solve 2e-11: solve-limited); np 2 vs 1 on
+  h-BN GLSSA13 1.1e-9 against 1e-9 (eigenvalues 5e-15). Without a fluid: dEps of S1 / S2 / U1 equal 636303ea's to the
+  printed digits (eigenvalues 1.1e-10 Ha apart: SCF run to run); N2 / CO vs d8b44c2e <= 5.6e-8 (69c9e369); R1 O2 moves
+  1.67e-4 Ha/bohr on the top empty diffuse band of each spin only (eps -0.0081 / -0.0047 Ha, ~4 %; the spin-kernel change;
+  its true residual 1.73e-6 -> 6.25e-8; occupied levels vs FD 9 / 9). Spin kernel: Hessian-symmetry diagnostic z-spin O2
+  PBE 7.1e-3 -> 6.4e-10 (shifted 1.1e-9, LDA 1.05e-9), MnH `Mn d 0` 3.6e-5 -> 8.4e-9; MnH no-U true residual 9.5e-5 ->
+  5.0e-8; np 1 / 2 / 4 <= 4.5e-11; earlier z-spin cases pass (U3s and S4 128 / 128, R1 / R2 O2 9 / 9). MnH no-U vs FD
+  (h 0.0025-0.04): 17 / 22, 21 / 22 with near-degenerate pairs by sum, cluster sums within (max 1.6e-3); the miss is
+  q1 b10, the empty minority level (-0.018 eV/Å; the n_s 5e-10 / n_tot 1e-9 masks). MnH's D(h) is not smooth for
+  h >= 0.01 bohr (occupied levels drop ~0.01 eV/Å between 0.0025 and 0.01): use Richardson(0.0025, 0.005) there (meets
+  the analytic value within 7e-4). With U: 12 / 22 (17 with straight pairing). Cost, analytic run / FD pair at h 0.005
+  with the reference state on disk: 0.75-0.94 periodic / slab, 1.7-2.2 embedded neutral molecules, 3.6-4.5 embedded
+  anions (8-107 s per MINRES iteration).
+  Fluid limits: with ions on an even FFT grid the inner solves stall (Upstream bugs) and stop at their best iterate
+  (best/r0 up to 3e-5 in the campaign; the h-BN CANDLE + ions solve reaches a true residual of 1.0e-7, not better); odd
+  grids converge (21x21x105: 224-266 CG iterations). The polished reference phi is left in the fluid, so fluidState /
+  RhoDiel dumped at End come from it (no number affected). The fluid SCF reproduces levels only to ~1e-8 Ha run to run
+  (636303ea against itself), so FD references need h >= 0.005 bohr. solveBest prints no "Initial:" / "Will stop at"
+  lines; inner CG counts are logged only in verbose mode.
 - Limits: fixed integer fillings only (0 or 1; smearing and fractional fillings refused, including uniform fractional
   scalar fillings that upstream accepted: a regression); commensurate (q = 0) only for spin; no noncollinear, EXX,
-  meta-GGA, fluids; +U with commensurate perturb-ion only (above); spin uses a finite-difference XC
-  kernel, which makes the Hessian slightly asymmetric (+U bullet), so MINRES floors (near 1e-8 relres; true
-  residual 2.8e-6 / 3.2e-6 on MnH with U, 9.5e-5 on its no-U twin off the grid points:
-  use residualTol 1e-7, watch the true residual); empty-band dEps valid only if the empty bands are converged (d8b44c2e
+  meta-GGA; +U with commensurate perturb-ion only (above); fluids only as LinearPCM with pcm-variant GLSSA13 or CANDLE
+  and commensurate perturb-ion (NonlinearPCM, SaLSA, classical-DFT fluids, the other LinearPCM variants and fluids with
+  phonon / incommensurate / Vext / rhoExt / E-field die; `target-mu` dies on the fillings check); z-spin uses the exact
+  two-spin XC kernel since f46acb10 (libXC + spin and meta-GGA still use the finite-difference kernel, which makes the
+  Hessian asymmetric and floors MINRES): use residualTol 1e-7 and watch the true residual; empty-band dEps valid only if the empty bands are converged (d8b44c2e
   prints "Empty bands: ||grad*(1-F)|| / ||HC*(1-F)||" and warns above 1e-5; N2 in a 10 Å box with `converge-empty-states
   yes` still showed 1e-4). Isolated + embed: upstream's explicit local term `-D(Vlocps)` had a face term (D on the
   periodic repeat of the embedded long-range potential) that biased near-vacuum levels (N2 diffuse empty band 33 %); fixed in
@@ -1086,4 +1152,11 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   perturb-test's testGradientIsZero read grad[0] on every process (segfault on MPI ranks without state 0; fixed on the
   branch, ce495c45) and testVPT reads atpos[1] of species 0 even when it has one atom (out of bounds; 636303ea stops
   after the diagnostic then); `perturb-minimize nIterations 0` returns before checkSupportedFeatures (no refusal; the
-  solve then dies).
+  solve then dies). Found 2026-12-19 (fluids item): LinearPCM zeroes the Nyquist planes of an even FFT grid only in the
+  right-hand side (LinearPCM.cpp:67); gradient and divergence zero them in the operator, the ionic screening term
+  kappa^2 does not, so there the operator is ~kappa^2 s / 4pi, nearly singular inside the cavity, and CG stalls at an
+  absolute floor (~3.5e-18) and wanders: with ions on an even grid even the SCF's fluid solves hit the 400-iteration cap
+  (GLSSA13 + ions, floor 3.3e-15). Not fixed (zeroing the planes in the operator changes every ion SCF); the branch's
+  solveBest works around it in the response only (its inner solves run under logSuspend, PerturbationSolver.cpp
+  ~1164: the summary line replaces their output). A `perturb-wavevector` run without `perturb-incommensurate-wavefunctions` dies "Error opening file
+  '' for reading." (PerturbationInfo.cpp ~157-160, before checkSupportedFeatures).
