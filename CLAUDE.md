@@ -1118,6 +1118,20 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   RhoDiel dumped at End come from it (no number affected). The fluid SCF reproduces levels only to ~1e-8 Ha run to run
   (636303ea against itself), so FD references need h >= 0.005 bohr. solveBest prints no "Initial:" / "Will stop at"
   lines; inner CG counts are logged only in verbose mode.
+- Smearing and fixed potential (item 4): PAUSED 2026-12-19 ~10:50 EST on the user's instruction ("Tell the current team
+  to write up a handoff for their current work and pause this project"); nothing running, nothing merged (`analytic_dof`
+  stays 06ba7000), nothing pushed. Resume from `~/vs/research/crawfish/anl/dof_papers/analytic_dof/HANDOFF_smearing.md`
+  (state, design, numbers, plan, commands). Coder branches, local only: `analytic_dof_smear_a` **bf4aebd4** (worktree
+  `jdftx_analytic_dof_smear_a`, build `build_analytic_dof_smear_a_claude`): smearing at fixed N in perturb-ion, one
+  symmetric MINRES operator mirroring the aux-Hamiltonian minimizer (unknowns X, O-orthogonal to all bands, and Z, the
+  first-order aux Hamiltonian; residual terms only for bands with |f| < 1e-8); prints `dFill` lines, dmu / dBz / dN,
+  dumps `$VAR.dFillings`; bf4aebd4 (not reviewed) projects the response's fluid solves off the Nyquist planes when ions
+  and smearing / target-mu are on. `analytic_dof_smear_b` **f1924b9e** (A up to 77c49224 + `target-mu` allowed except
+  with constrained magnetization, chargeball die instead of assert, perturb-test T1-T3 for smearing). Passes against
+  Richardson FD on CO, Al4 (Fermi / Gauss / Cold / MP1, GBRV and SG15), bcc Fe2 z-spin with and without +U, CO and a
+  13-atom slab in CANDLE + ions; width -> 0 = fixed fillings to 2.4e-8 Ha/bohr; fixed-fillings runs bit-identical (S1)
+  or at run-to-run noise. Not done: merge, merged build `build_analytic_dof_smear_claude`, fixed potential on a metal,
+  constrained M vs FD, Pt4, combination tests. perturb-test T2 fails on molecules at 1e-5..1e-4 (unexplained).
 - Limits: fixed integer fillings only (0 or 1; smearing and fractional fillings refused, including uniform fractional
   scalar fillings that upstream accepted: a regression); commensurate (q = 0) only for spin; no noncollinear, EXX,
   meta-GGA; +U with commensurate perturb-ion only (above); fluids only as LinearPCM with pcm-variant GLSSA13 or CANDLE
