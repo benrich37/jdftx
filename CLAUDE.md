@@ -910,14 +910,18 @@ Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **L
 upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
 Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
 response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
-- Branches (one repo): `analytic_dof` **417b5410** (2026-12-18, k-points item, fast-forward of `analytic_dof_kpts_a`) =
-  d8b44c2e + 4 commits (below); d8b44c2e = upstream master 34880607 + `analytic_dof_a` (output and multi-atom modes;
+- Branches (one repo): `analytic_dof` **636303ea** (2026-12-18, +U item, fast-forward of `analytic_dof_plusU_b`, which
+  merged `analytic_dof_plusU_a`) = 417b5410 + the +U commits (below); 417b5410 (k-points item, fast-forward of
+  `analytic_dof_kpts_a`) = d8b44c2e + 4 commits (below);
+  d8b44c2e = upstream master 34880607 + `analytic_dof_a` (output and multi-atom modes;
   d8b44c2e adds the Isolated + embed fix, the empty-band check and |deps| degeneracy grouping) + `analytic_dof_b` (6492589f,
-  z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof` (now at 417b5410), `..._a`, `..._b`,
-  `..._kpts_a`, `..._kpts_b` (`analytic_dof_kpts_b` has no commits); builds `build_analytic_dof_kpts_claude` (417b5410,
-  banner prints 417b5410: the current build), `build_analytic_dof_claude` (kept as the d8b44c2e reference; library relinked
+  z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof` (now at 636303ea), `..._a`, `..._b`,
+  `..._kpts_a`, `..._plusU_a` (832245ac), `..._plusU_b` (636303ea) (`..._kpts_b` and its empty branch were removed);
+  builds `build_analytic_dof_plusU_claude` (636303ea, banner prints 636303ea: the current build; the coder builds
+  `build_analytic_dof_plusU_{a,b}_claude` were deleted), `build_analytic_dof_kpts_claude` (the 417b5410 reference,
+  banner 417b5410; never rebuild it), `build_analytic_dof_claude` (kept as the d8b44c2e reference; library relinked
   at d8b44c2e on 2026-12-17 22:14 EST, but its banner still prints the configure-time hash 3da8a26e; never rebuild it: its
-  source worktree has moved to 417b5410), `build_analytic_dof_{a,b}_claude`; untouched baseline `jdftx_upstream_34880607` /
+  source worktree has moved on), `build_analytic_dof_{a,b}_claude`; untouched baseline `jdftx_upstream_34880607` /
   `build_upstream_34880607_claude`.
 - Input (closed shell): the usual gas input with `spintype no-spin`, no `elec-smearing`, no `elec-n-bands` (all bands
   occupied), `electronic-minimize energyDiffThreshold 1e-12` (never `electronic-scf` here), `symmetries none` when more
@@ -984,9 +988,76 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   0.011 eV/Å with non-h^2 step dependence, FD at 0.00125/0.0025 meets the analytic value; both atoms moved off the grid
   points, or LDA, give pure h^2 and 2.5e-5 / 2.6e-4 eV/Å at standard steps. The analytic value is the exact derivative of
   the discretized problem there.
+- **DFT+U (2026-12-18, Mac, team of lead + Fable advisor + two Opus coders + Opus tester; 636303ea).** `perturb-ion`
+  with `add-U` (NC and ultrasoft, no-spin and z-spin, Gamma and k-points, automatic symmetries for one atom, several MPI
+  processes, U on the moved species, on another species, several shells and species). Commits on top of 417b5410
+  (perturb/ only, every new line behind `eInfo.hasU`, so runs without add-U are bit-identical): 529170ca
+  (`PerturbationInfo` members `dU_rhoAtom`, `dU_rhoAtomTau`, `U_rhoAtomDatom` sized with `rhoAtom_initZero`; refusal
+  relaxed; `applyH` adds `rhoAtom_grad` with the ground-state `eVars.U_rhoAtom`; public
+  `PerturbationSolver::getdU_rhoAtom(dU, dC)` = 0.5[U(rho(C+dC)) - U(rho(C-dC))] through `rhoAtom_calc` /
+  `rhoAtom_computeU`: exact, since rho is quadratic in C and U_rho affine in rho, and it inherits rhoAtom_calc's MPI
+  allReduce, Re part and symmetrizeSpherical; collective, never writes eVars.rhoAtom / U_rhoAtom), 26c65258 (response:
+  `hessian` computes dU_rhoAtom from dC outside the q loop, the real `dHpsi` applies it with `rhoAtom_grad`),
+  832245ac (explicit term of the moved atom J: in `calcdGradTau` d rho from D(C, dir) masked to J (static `keepAtom`,
+  layout species > shell > spin > atom, a = j % nAtoms), plus the ultrasoft renormalization part from `dCatom`
+  unmasked; in the real `dHtau` rhoAtom_grad with it and the commutator [H_U^J, D] C = H_U^J (D C) - D(H_U^J C), with
+  dOpsi_J = -D Opsi_J); eigenvalueDerivs unchanged. Facts it rests on (read in the source): Opsi = setAtomicOrbitals(...,
+  applyO = true) uses `OpsiRadial`, the atom's orbital with its OWN on-site augmentation only (SpeciesInfo.cpp setPsi), so
+  a moved atom changes only its own columns and -D is the whole derivative (rhoAtom_forces' C^D(Opsi) is the whole
+  explicit force); `rhoAtom_getV`'s derivDir is a k-derivative (r commutator), not d/dR; symmetrizeSpherical always takes
+  the real part and, in a perturb-ion run, uses the reduced group and its atom map (initAtomMaps runs after the
+  reduction), so masking after symmetrization is exact. perturb-test (B's commits 6d567278, ce495c45,
+  99dc21bf, d1b84b0c, 636303ea):
+  under add-U the test state is Cmin + 0.3 random (random states barely touch the atomic orbitals); new tests
+  "U_rhoAtom", "U_rhoAtom w.r.t. atomic positions" (bound 1e-4: the forward-difference floor at h = 1e-7 is ~1e-5) and
+  "gradient w.r.t. psi at symmetric-orthonormalized states" (setState(C2) instead of Cholesky Y2: a real Hessian
+  test; without U it drops the old by-design 0.12 failure to 2e-7, but it prints only under add-U so no-U output keeps
+  its test names); testGradientIsZero now sums over all states (crashed on MPI ranks without state 0). fe018b3b keeps
+  refusing add-U for phonon (SpringConstant has no second derivative of E_U), incommensurate, and perturb-Vext / rhoExt /
+  E-field alone or with perturb-ion: "Variational perturbation supports DFT+U only for commensurate perturb-ion."
+  (checked: all four die; `perturb-minimize nIterations 0` skips every feature check, harmless: the solve then dies).
+  Input: the recipes above plus `add-U <sp> <orb> <U-J in Ha> [<sp> <orb> <U-J> ...]` (several shells:
+  `add-U Zn d 0.2 Zn 2s 0.1 S p 0.1`; `Vext <atom from 1> <V>` optional) and `dump End ... RhoAtom`
+  ($VAR.rhoAtom: complex128 (2l+1)^2 matrices, species > shell > spin > atom).
+  636303ea adds a Hessian-symmetry diagnostic after the last test (u.Av vs v.Au in the solver's dot at Cmin, and the
+  XC kernel alone; printed without a "Testing" heading, so it is not in the pass / fail list) and returns after it when
+  species 0 has one atom (testVPT read atpos[1]).
+  Checked on fe018b3b (crawfish `analytic_dof/plusU.py`, tables `plusU_compare.csv`, `plusU_tests.csv`; calcs
+  `~/calcs_local/research/crawfish/anl/dof_papers/analytic_dof/runs/plusU/campaign/plusU/`) against own central FD (SCF
+  1e-12, h = 0.005 / 0.01 bohr, Richardson, clusters followed); levels within 0.005 eV/Å, largest deviation: Si SG15
+  4x4x4 `Si p 0.2` along [111] with automatic symmetries 256 / 256, 2.4e-5; c-BN GBRV `N p 0.2` two-atom mode 256 / 256,
+  1.5e-4, and B alone (U only on the other species) 256 / 256, 2.4e-5; c-BN SG15 B alone 256 / 256, 1.5e-3; O2 crystal
+  z-spin 2x2x2 `O p 0.05` 128 / 128, 1.4e-3; CO GBRV `O p 0.2`, C or O moved, 5 / 5 each, 2.1e-3; TiCl4 `Ti d 0.15`
+  20 / 22; ZnS 4x4x4 `Zn d 0.2 Zn 2s 0.1 S p 0.1` two-atom mode 738 / 832; ZrO2 4x4x4 `Zr d 0.15 O p 0.15`, O along x,
+  756 / 768; MnH z-spin `Mn d 0.15` 13 / 22. Sign classes (0.05 eV/Å) equal on all 3574 levels. The misses: ZrO2's 12
+  are crossover pairs split <= 4.3e-6 Ha, where FD at 0.005 / 0.01 is in neither limit (FD at 0.02 / 0.04 meets all 12
+  within 3.4e-4); TiCl4's 2 are one pair split 3.3e-7 Ha (pairing the levels straight across the steps meets it,
+  6.7e-5); ZnS's lie in Zn 3p clusters that the 1e-4 Ha grouping merges (cluster traces agree within 1.4e-3 eV/Å;
+  regrouped at 1e-5 Ha 94 -> 16 misses; the no-U twin misses 36, traces within 8.9e-5); MnH's are Mn 3p pairs and one
+  minority pair (straight pairing meets them) plus a one-signed 0.003-0.0056 offset on nondegenerate levels, which is
+  the solve floor (true residual 3.2e-6, Limits; the no-U twin misses 5). MnH needs its atoms off the FFT grid points
+  (generic offset (+0.031, +0.047, +0.040) bohr): on them PBE gives eps(u) a |u| kink, the analytic value is a one-sided
+  slope and central FD misses (21 / 22 levels, without U too; LDA or the offset removes it; a half-grid offset died in
+  ZPOTRF). U contribution dEps(U) - dEps(0), median / max eV/Å: Si 0.53 / 3.0, c-BN 0.074 / 0.42, O2 crystal
+  0.24 / 0.67, CO 0.86 / 1.6, ZnS 0.020 / 0.54, TiCl4 0.052 / 0.25, MnH 0.15 / 1.19, ZrO2 0.044 / 1.10 (Zr moved:
+  <= 1.4e-3, blind by inversion). Noise-free: `add-U Si p 0` vs no add-U line 0.0; np 2 / 4 vs 1 (Si) <= 1.2e-11
+  Ha/bohr, np 2 vs 1 (CO) 1.4e-11, np 3 vs 1 (O2 crystal) 4.6e-11 dEps / 5.0e-10 dHpert (relative); 3x1x1 supercell vs
+  `kpoint-folding 3 1 1` 5.8e-8; mode = sum of single-atom runs 5e-12; automatic symmetries (6 ops kept) vs none (Si)
+  2.7e-8; dHpert Hermitian to 1.2e-15; rigid translation with U exceeds the no-U ripple by <= 2.8e-4 eV/Å (Si, c-BN,
+  CO, and `Vext 1 0.05` on c-BN SG15). perturb-test with U: U_rhoAtom 1e-6..9e-6, w.r.t. positions 1e-7..2e-6,
+  symmetric dgradpsi 1.4e-7..5.2e-7, Hamiltonian and gradient w.r.t. positions 1e-7..3e-7. Kept failing: ZrO2
+  automatic symmetries vs none 1.4e-6..2.1e-6 Ha/bohr (without U too: an upstream SCF gap, Upstream bugs); O2 crystal
+  run-to-run dHpert 1.56e-9 relative (tolerance 1e-9). Without add-U: the k-point cases bit-identical to 417b5410, N2 /
+  O2 / CO vs stored <= 1.2e-7 Ha/bohr. 636303ea vs fe018b3b, one stored state each, -c 1: Si bit-identical, CO 1.4e-11,
+  O2 crystal 1.9e-10 Ha/bohr (same-build run-to-run 5.4e-10). Hessian symmetry (636303ea diagnostic): no-spin N2
+  1.3e-14 with U, Si 7e-15; z-spin O2 SG15 2.5e-3 with U, 2.6e-4 without, MnH 1.6e-5 / 4.6e-6. The z-spin asymmetry is
+  the finite-difference XC kernel's (`ExCorr::get_dVxc`; the ratio equals the grid volume element with and without U),
+  not U's; it sets the MINRES floor of open shells.
 - Limits: fixed integer fillings only (0 or 1; smearing and fractional fillings refused, including uniform fractional
-  scalar fillings that upstream accepted: a regression); commensurate (q = 0) only for spin; no noncollinear, EXX, +U,
-  meta-GGA, fluids; spin uses a finite-difference XC kernel (MINRES floors near 1e-8 relres:
+  scalar fillings that upstream accepted: a regression); commensurate (q = 0) only for spin; no noncollinear, EXX,
+  meta-GGA, fluids; +U with commensurate perturb-ion only (above); spin uses a finite-difference XC
+  kernel, which makes the Hessian slightly asymmetric (+U bullet), so MINRES floors (near 1e-8 relres; true
+  residual 2.8e-6 / 3.2e-6 on MnH with U, 9.5e-5 on its no-U twin off the grid points:
   use residualTol 1e-7, watch the true residual); empty-band dEps valid only if the empty bands are converged (d8b44c2e
   prints "Empty bands: ||grad*(1-F)|| / ||HC*(1-F)||" and warns above 1e-5; N2 in a 10 Å box with `converge-empty-states
   yes` still showed 1e-4). Isolated + embed: upstream's explicit local term `-D(Vlocps)` had a face term (D on the
@@ -994,6 +1065,11 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   d8b44c2e by differentiating the point charge before the Coulomb operator in `getdVsclocTau` (bound levels move <= 2e-9
   Ha/bohr, Periodic unchanged, perturb-test atom lines under embed 2e-2 -> 2e-7; the N2 diffuse band then sits 1-3 % from
   FD, likely its own empty-band convergence). `SpringConstant::dsqEloc` has the same non-commutation, not fixed (comment).
+  Degenerate sets are grouped by a fixed 1e-4 Ha (PerturbationSolver.cpp ~316, `shortcut:` comment): clusters split
+  1e-5..1e-4 Ha (ZnS Zn 3p) come out as block eigenvalues of the whole set (compare cluster traces there), and pairs
+  split ~1e-7..5e-6 Ha are not grouped and need FD at large steps (0.02 / 0.04 bohr) or straight pairing. No-spin with
+  empty bands at k-points: the SCF creeps to the iteration cap (ZrO2, with and without U), so give no-spin runs
+  occupied bands only. With PBE keep atoms off FFT grid points (+U bullet: the |u| kink).
 - Grid registry (egg-box) bounds the DOF of SG15 at 40 / 160 Ha: a rigid translation of CO gives |dEps| up to 1.73e-3
   Ha/bohr (0.089 eV/Å), 4.8e-4 (0.025 eV/Å) at `elec-cutoff 40 320` (10 Å box), so it is mostly the density grid. It
   depends on the molecule: NF3 0.0094, NH3 0.0065 eV/Å at 40 / 160; GBRV 20 Ha NF3 0.0016. Reported as the grid
@@ -1005,4 +1081,9 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   nElectrons as 8.000000000000002 and `ceil` in ElecInfo.cpp ~166-182 then demands one band more ("4 bands insufficient
   for 8 electrons") when nBands = occupied (the harness reads wavefunctions only: `wavefunction read`); ElecInfo.cpp:127
   (fillings-file range check) dies on one process only; `perturb/LinearSolver.h:240`'s stop message prints residualTol
-  where it means residualDiffThreshold, and its MINRES has no best-iterate guard.
+  where it means residualDiffThreshold, and its MINRES has no best-iterate guard. Found 2026-12-18 (+U item): a ZrO2
+  4x4x4 SCF (no U needed) with automatic symmetries and with `symmetries none` differs by 2.0e-6 Ha in Etot;
+  perturb-test's testGradientIsZero read grad[0] on every process (segfault on MPI ranks without state 0; fixed on the
+  branch, ce495c45) and testVPT reads atpos[1] of species 0 even when it has one atom (out of bounds; 636303ea stops
+  after the diagnostic then); `perturb-minimize nIterations 0` returns before checkSupportedFeatures (no refusal; the
+  solve then dies).
