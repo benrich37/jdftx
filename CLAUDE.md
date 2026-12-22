@@ -910,7 +910,9 @@ Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **L
 upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
 Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
 response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
-- Branches (one repo): `analytic_dof` **06ba7000** (2026-12-19, fluids item: fast-forward to 69c9e369, the merge of
+- Branches (one repo): `analytic_dof` **8d4c26b5** (2026-12-22, smearing item: fast-forward to `analytic_dof_smear_b`'s
+  e3c2be5e, merge c9fb956e of `analytic_dof_smear_a` bf4aebd4, then ffd91f14, 889b4e7f, 8d4c26b5) = 06ba7000 + the
+  smearing commits (below); 06ba7000 (2026-12-19, fluids item: fast-forward to 69c9e369, the merge of
   `analytic_dof_fluid_b` (spin kernel) with `analytic_dof_fluid_a` 5e0cbf8c, then a merge of `analytic_dof_fluid_a`
   4bd68c85) = 636303ea + the fluid and spin-kernel commits (below); 636303ea (+U item, fast-forward of
   `analytic_dof_plusU_b`, which merged `analytic_dof_plusU_a`) = 417b5410 + the +U commits (below); 417b5410 (k-points item, fast-forward of
@@ -918,9 +920,11 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   d8b44c2e = upstream master 34880607 + `analytic_dof_a` (output and multi-atom modes;
   d8b44c2e adds the Isolated + embed fix, the empty-band check and |deps| degeneracy grouping) + `analytic_dof_b` (6492589f,
   z-spin and empty bands). Worktrees `~/Desktop/jdftx_hold/jdftx_analytic_dof` (now at 06ba7000), `..._a`, `..._b`,
-  `..._kpts_a`, `..._plusU_a` (832245ac), `..._plusU_b` (636303ea), `..._fluid_a` (4bd68c85), `..._fluid_b` (69c9e369)
-  (`..._kpts_b` and its empty branch were removed); builds `build_analytic_dof_fluid_claude` (06ba7000, banner prints
-  06ba7000: the current build; the coder builds `build_analytic_dof_fluid_{a,a2,b}_claude` were deleted),
+  `..._kpts_a`, `..._plusU_a` (832245ac), `..._plusU_b` (636303ea), `..._fluid_a` (4bd68c85), `..._fluid_b` (69c9e369),
+  `..._smear_a` (8d4c26b5), `..._smear_b` (889b4e7f) (`..._kpts_b` and its empty branch were removed); builds
+  `build_analytic_dof_smear_claude` (8d4c26b5, banner prints 8d4c26b5: the current build; the coder builds
+  `build_analytic_dof_smear_{a,b}_claude` were deleted), `build_analytic_dof_fluid_claude` (the 06ba7000 reference; never
+  rebuild it; its coder builds `build_analytic_dof_fluid_{a,a2,b}_claude` were deleted),
   `build_analytic_dof_plusU_claude` (the 636303ea reference; never rebuild it; its coder builds
   `build_analytic_dof_plusU_{a,b}_claude` were deleted), `build_analytic_dof_kpts_claude` (the 417b5410 reference,
   banner 417b5410; never rebuild it), `build_analytic_dof_claude` (kept as the d8b44c2e reference; library relinked
@@ -1107,7 +1111,8 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   PBE 7.1e-3 -> 6.4e-10 (shifted 1.1e-9, LDA 1.05e-9), MnH `Mn d 0` 3.6e-5 -> 8.4e-9; MnH no-U true residual 9.5e-5 ->
   5.0e-8; np 1 / 2 / 4 <= 4.5e-11; earlier z-spin cases pass (U3s and S4 128 / 128, R1 / R2 O2 9 / 9). MnH no-U vs FD
   (h 0.0025-0.04): 17 / 22, 21 / 22 with near-degenerate pairs by sum, cluster sums within (max 1.6e-3); the miss is
-  q1 b10, the empty minority level (-0.018 eV/Å; the n_s 5e-10 / n_tot 1e-9 masks). MnH's D(h) is not smooth for
+  q1 b10, the empty minority level (-0.018 eV/Å; cause not established: a spin cap of 1e-12 moves it by only 2.3e-3,
+  2026-12-22). MnH's D(h) is not smooth for
   h >= 0.01 bohr (occupied levels drop ~0.01 eV/Å between 0.0025 and 0.01): use Richardson(0.0025, 0.005) there (meets
   the analytic value within 7e-4). With U: 12 / 22 (17 with straight pairing). Cost, analytic run / FD pair at h 0.005
   with the reference state on disk: 0.75-0.94 periodic / slab, 1.7-2.2 embedded neutral molecules, 3.6-4.5 embedded
@@ -1118,25 +1123,75 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   RhoDiel dumped at End come from it (no number affected). The fluid SCF reproduces levels only to ~1e-8 Ha run to run
   (636303ea against itself), so FD references need h >= 0.005 bohr. solveBest prints no "Initial:" / "Will stop at"
   lines; inner CG counts are logged only in verbose mode.
-- Smearing and fixed potential (item 4): PAUSED 2026-12-19 ~10:50 EST on the user's instruction ("Tell the current team
-  to write up a handoff for their current work and pause this project"); nothing running, nothing merged (`analytic_dof`
-  stays 06ba7000), nothing pushed. Resume from `~/vs/research/crawfish/anl/dof_papers/analytic_dof/HANDOFF_smearing.md`
-  (state, design, numbers, plan, commands). Coder branches, local only: `analytic_dof_smear_a` **bf4aebd4** (worktree
-  `jdftx_analytic_dof_smear_a`, build `build_analytic_dof_smear_a_claude`): smearing at fixed N in perturb-ion, one
-  symmetric MINRES operator mirroring the aux-Hamiltonian minimizer (unknowns X, O-orthogonal to all bands, and Z, the
-  first-order aux Hamiltonian; residual terms only for bands with |f| < 1e-8); prints `dFill` lines, dmu / dBz / dN,
-  dumps `$VAR.dFillings`; bf4aebd4 (not reviewed) projects the response's fluid solves off the Nyquist planes when ions
-  and smearing / target-mu are on. `analytic_dof_smear_b` **f1924b9e** (A up to 77c49224 + `target-mu` allowed except
-  with constrained magnetization, chargeball die instead of assert, perturb-test T1-T3 for smearing). Passes against
-  Richardson FD on CO, Al4 (Fermi / Gauss / Cold / MP1, GBRV and SG15), bcc Fe2 z-spin with and without +U, CO and a
-  13-atom slab in CANDLE + ions; width -> 0 = fixed fillings to 2.4e-8 Ha/bohr; fixed-fillings runs bit-identical (S1)
-  or at run-to-run noise. Not done: merge, merged build `build_analytic_dof_smear_claude`, fixed potential on a metal,
-  constrained M vs FD, Pt4, combination tests. perturb-test T2 fails on molecules at 1e-5..1e-4 (unexplained).
-- Limits: fixed integer fillings only (0 or 1; smearing and fractional fillings refused, including uniform fractional
-  scalar fillings that upstream accepted: a regression); commensurate (q = 0) only for spin; no noncollinear, EXX,
+- **Smearing and fixed potential (2026-12-22, Mac, team of lead + Fable advisor + two Opus coders + Opus tester;
+  8d4c26b5).** `perturb-ion` with `elec-smearing` (Fermi, Gauss, Cold, MP1) at fixed N and at fixed potential
+  (`target-mu`, smearing only), with k-points, z-spin (free M; constrained M at fixed N), add-U, LinearPCM GLSSA13 /
+  CANDLE with or without ions, several MPI processes. Commits on top of 06ba7000 (perturb/ only; every new line behind
+  `fillingsUpdate == FillingsHsub` except 8d4c26b5's cap): e3c2be5e (`analytic_dof_smear_b`: 2db54844 `target-mu`
+  allowed with smearing, refused with constrained magnetization; perturb-test smearing checks T1-T3 in
+  TestPerturbation.cpp), merge c9fb956e of `analytic_dof_smear_a` (fa155f99 plumbing: `PerturbationGradient::Z`, dot
+  without the factor 2 of X, `fillingsInit`, `applyFop`, `dmuOf`, a fillings argument on `getdn` / `getdU_rhoAtom`;
+  926f4662 the operator; 0dfd7d3d; 77c49224 the X column scaling; bf4aebd4 the Nyquist projection below), ffd91f14
+  (9e652e5b's chargeball die again: the merge had lost it), 889b4e7f (the kernel's input density lifted to nCut/2
+  below nCut: an LDA NaN on no-spin LDA + ultrasoft, present since d8b44c2e; no finite result changes), 8d4c26b5
+  (no-spin XC-kernel density cap nCut 1e-9 -> 1e-12, PerturbationSolver.cpp ~854; the spin cap stays 1e-9).
+  Design: one symmetric operator for MINRES mirroring the aux-Hamiltonian (Haux) minimizer, no outer loop. Unknowns X
+  (wavefunction change, O-orthogonal to all computed bands) and Z (first-order Haux); Fop(Z) =
+  dagger_symmetrize(smearGrad(muEff, Haux eigs, Z - dmu 1)) (JDFTx's divided differences, f' on the diagonal); dmu =
+  sum w tr(f' Z) / sum w tr(f') per group at fixed N (one group; per spin with constrained M), 0 at fixed mu. Av.X =
+  w {P^[dH C + H dC - O dC Hsub] F + R_eff Fop(Z)}, Av.Z = w Fop(dHsub_eff - Z), with R_eff the residual of the bands
+  with |f| < 1e-8 only (their X columns dropped: the filled bands' residual makes a saddle that kills the
+  occupied-empty response). Driving terms: -0.5 dOsub over all bands, projection on all bands, b.Z = w Fop(dHsubatom).
+  Preconditioner: kinetic on X, then |f|^-1/2 per column, |Fdd|^-1/2 on Z. The reference is used exactly as read
+  (`wavefunction read` + `elec-initial-eigenvals`, which sets Haux; the run dies without the eigenvalues; no aufbau
+  check, no rotation). bf4aebd4: with ionic screening AND smearing or `target-mu`, solveBest projects the fluid
+  operator's output and the preconditioned residual off the Nyquist planes of an even fluid grid (the state's Nyquist
+  part stays at phi0's); off otherwise, and the `shortcut:` comment at ~1381 is about this projection only.
+  Input. Reference by density mixing: the usual lines plus `elec-smearing Fermi 0.01` (any kind), `elec-n-bands` well
+  above N/2 (top band's f below 1e-8), `converge-empty-states yes`, `electronic-scf nIterations 300 energyDiffThreshold 0
+  residualThreshold 1e-10 eigDiffThreshold 1e-13`, `dump End State BandEigs Kpoints Fillings`; with a fluid
+  `fluid-minimize knormThreshold 1e-15`; fixed potential adds `target-mu <mu in Ha>`. Analytic run: the same lines with
+  `electronic-minimize energyDiffThreshold 1e-12 nIterations 1000` for the SCF line, `perturb-minimize nIterations 300
+  algorithm MINRES residualTol 1e-7 residualDiffThreshold 1e-8`, the `perturb-ion` lines, `dump End BandEigs Kpoints
+  Fillings`, `wavefunction read <ref>.wfns`, `elec-initial-eigenvals <ref>.eigenvals`, with a fluid
+  `fluid-initial-state <ref>.fluidState`, at fixed mu also `elec-initial-fillings read <ref>.fillings` (else the
+  fixed-mu start shifts Haux to the input's neutral count). Output after the unchanged dEps table: `Smearing: mu, Bz,
+  max ||Fop(Hsub - Haux)||, max top-band f, ||grad*act(1-F)|| / ||HC*act(1-F)||` (WARNINGs above 1e-6, 1e-8, 1e-6),
+  `dFill q band f fP df` lines (f, f', df times spinWeight; df = f' (dEps - dmu)), `Fillings response: dmu dBz dN
+  dN(density)` (dN = 0 at fixed N; dN(density) is the integral of the first-order density), dump `$VAR.dFillings` (per
+  band, paired with the block dEps: inside a degenerate shell compare shell sums).
+  Checked on 8d4c26b5 (crawfish `analytic_dof/smear.py`, tables `smear_compare.csv`, `smear_tests.csv`, notebook
+  section 9; calcs on the Ext4TB drive, `.../calcs_local/research/crawfish/anl/dof_papers/analytic_dof/runs/smear/`)
+  against the team's own Richardson FD (h 0.005 / 0.01 bohr, 0.0025 where those disagree; references by density-mixing
+  SCF on 06ba7000): every cluster with f > 1e-3 within 0.005 eV/Å on all 18 cases (6346 / 6346, max 1.8e-3); every
+  cluster sum with f > 1e-9 within on Al4 4x4x4 GBRV with Fermi / Gauss / Cold / MP1 (D1 361 / 361, max 5.6e-7), Al4
+  SG15 (490 / 490), bcc Fe2 z-spin with free M, +U and constrained M (1489-1490 each, max 3.1e-5), tetrahedral Pt4
+  (restricted, Fermi 0.001 Ha, 48 bands; bond and scale modes 14 / 14; against the DOF benchmark's ±0.01 Å pairs 9 / 9
+  sets, max 1.3e-3), CO (Fermi 0.01; in CANDLE + ions at fixed N and at fixed mu mid-gap), an Al(111)-O slab in CANDLE
+  + ions at fixed N (317 / 317, max 4.6e-3) and the production-like Cu(111) 2x2 + O slab (GBRV, k 2x2x1, Slab + embed,
+  CANDLE + ions, fixed mu; 177 / 177, max 4.8e-3). dmu against the FD of mu (Ha/bohr): Al4 6.500962e-6 / 6.5e-6, CO
+  −0.1182254 / −0.1182274, Pt4 −1.222504e-2 / −1.222048e-2 and −3.666339e-2 / −3.665352e-2, Al-O slab −1.423777e-2 /
+  −1.423465e-2; constrained M per spin 2.852327e-5 / 2.853953e-5 and 6.947687e-6 / 6.971585e-6. dN at fixed mu against
+  the FD of N (e/bohr): CO 1.986081e-4 / 1.985950e-4, Al-O slab 0.2192332 / 0.2192361 (even grid) and 0.2191580 /
+  0.2192564 (odd), Cu slab 0.4407933 / 0.4406141. Fixed-mu identity dEps_mu − dEps_N = −(deps/dmu) dmu_N within 0.04 %
+  of the effect on the odd-grid slab. Noise-free: width -> 0 = fixed fillings (CO, 6.4e-6 Ha/bohr); mode = sum 9e-12;
+  MPI np 2 / 4 = np 1 to 1e-9 where the solves stop at the same iteration (Al4, Fe2); dH / dO Hermitian <= 9e-14;
+  perturb-test T1 <= 6e-14, T2 on the periodic metal X 1.2e-9 / Z 4.0e-8, T3 <= 8e-8. Without smearing: S1_111,
+  S2_mode, U1 bit-identical to 06ba7000; a no-spin fluid H2O (F1) moves 4.6e-8 Ha/bohr toward FD and a no-spin
+  molecule's top empty diffuse level 2.0e-5 Ha/bohr away from FD (1.0e-3 eV/Å): the 8d4c26b5 cap also applies to fixed
+  fillings. Cost (Mac, 4 threads, under another job's load): analytic run / FD pair from the stored state 0.25 (Cu slab,
+  299 s against 1215 s) to 0.79 (Al-O slab); memory 1.4x (Pt4, 9.6 GB) to 2.5x (slabs) the SCF's. Never built or run
+  on a GPU. Production recipe: a density-mixing SCF reference as above (Haux residual ~1e-10, top band empty), then one
+  analytic run per mode reading it; trust levels in the density (f > ~1e-6) and cluster sums; check the printed true
+  residual and the Smearing line's WARNINGs.
+- Limits: fractional fillings only through `elec-smearing` with commensurate `perturb-ion` (fixed fractional fillings
+  without smearing are refused, including uniform fractional scalar fillings that upstream accepted: a regression;
+  phonon, incommensurate, Vext / rhoExt / E-field with smearing are refused); `target-mu` only with smearing, refused
+  with constrained magnetization; `algorithm CG` with smearing not covered (MP1 / Cold make the operator indefinite: use
+  MINRES); commensurate (q = 0) only for spin; no noncollinear, EXX,
   meta-GGA; +U with commensurate perturb-ion only (above); fluids only as LinearPCM with pcm-variant GLSSA13 or CANDLE
   and commensurate perturb-ion (NonlinearPCM, SaLSA, classical-DFT fluids, the other LinearPCM variants and fluids with
-  phonon / incommensurate / Vext / rhoExt / E-field die; `target-mu` dies on the fillings check); z-spin uses the exact
+  phonon / incommensurate / Vext / rhoExt / E-field die; with fixed fillings `target-mu` dies on the fillings check); z-spin uses the exact
   two-spin XC kernel since f46acb10 (libXC + spin and meta-GGA still use the finite-difference kernel, which makes the
   Hessian asymmetric and floors MINRES): use residualTol 1e-7 and watch the true residual; empty-band dEps valid only if the empty bands are converged (d8b44c2e
   prints "Empty bands: ||grad*(1-F)|| / ||HC*(1-F)||" and warns above 1e-5; N2 in a 10 Å box with `converge-empty-states
@@ -1150,6 +1205,20 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   split ~1e-7..5e-6 Ha are not grouped and need FD at large steps (0.02 / 0.04 bohr) or straight pairing. No-spin with
   empty bands at k-points: the SCF creeps to the iteration cap (ZrO2, with and without U), so give no-spin runs
   occupied bands only. With PBE keep atoms off FFT grid points (+U bullet: the |u| kink).
+  Smearing (2026-12-22): diffuse levels far above mu (13+ widths, f < ~3e-6) on slabs, and Pt4's empty clusters, miss FD
+  by up to 0.05 eV/Å, with size and sign depending on the FFT grid (FD step, reference residual, fluid, grid size,
+  Periodic, more bands and kernel caps below 1e-12 ruled out; cause not established): use levels in the density. The XC
+  kernel density cap is 1e-12 without spin and 1e-9 with z-spin (and in the finite-difference kernel mask, ExCorr.cpp
+  ~1175, reached only by z-spin meta-GGA or libXC), so a closed shell run as z-spin does not reproduce its no-spin run on
+  diffuse empty levels (Al-O slab without fluid: 35 against 12 misses of 309). Per-level values inside exactly
+  degenerate sets need the reference's Haux residual below ~1e-8 (a minimizer state from LCAO reaches ~3e-6: compare
+  cluster sums), and the Hsub off-diagonal guard (1e-6) refuses many from-LCAO references: give a density-mixing SCF
+  reference. Top-of-window empty bands are not valid (the run warns). MPI agrees to 1e-9 only when the solves stop at
+  the same iteration (fluid slab np 2 vs 1: 4.8e-7, 34 vs 33 iterations, attributed, not measured); a z-spin fluid
+  solve's floor is ~6e-8 Ha/bohr. A z-spin run from LCAO is not bit-reproducible, even at -c 1 (9.3e-7 Ha/bohr), while
+  two builds reading one state agree to 3e-11. perturb-test T2 fails on molecules (X floor 2e-5..2.4e-4 from the vacuum;
+  CO with Periodic Coulomb keeps 5.3e-5). Not verified with smearing: supercell = k-mesh, nBands independence, symmetry
+  reduction (their from-LCAO references were refused).
 - Grid registry (egg-box) bounds the DOF of SG15 at 40 / 160 Ha: a rigid translation of CO gives |dEps| up to 1.73e-3
   Ha/bohr (0.089 eV/Å), 4.8e-4 (0.025 eV/Å) at `elec-cutoff 40 320` (10 Å box), so it is mostly the density grid. It
   depends on the molecule: NF3 0.0094, NH3 0.0065 eV/Å at 40 / 160; GBRV 20 Ha NF3 0.0016. Reported as the grid
