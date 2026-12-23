@@ -1226,8 +1226,10 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   with `symmetries manual` and the reader's `symmetry-matrix` lines (a `jdftx -n` dry run with `debug Symmetries` prints
   them) or with `symmetries none`. With the atoms on FFT grid points and the band window ending on a complete degenerate
   cluster it passes on every kept level (7.0e-7; exact parity sums <= 5.2e-8). At a generic geometry the symmetrized
-  problem differs from the unsymmetrized one (occupied levels 1.1e-6 Ha/bohr, dmu 1.7 %: the operations do not map the
-  grid onto itself). A window that cuts a degenerate cluster leaves the empty cluster next to it with opposite-parity
+  problem differs from the unsymmetrized one, whatever the band window and solve tolerance (24 bands, solves at 1e-10:
+  occupied levels 1.1e-6 Ha/bohr, all kept levels 3.5e-6, dmu 1.8 %): the two reference SCFs already differ in their
+  levels by 2.9e-7 Ha, against 2.8e-8 with the atoms on grid points (the operations' fractional translations are not
+  grid vectors). Which one is nearer the exact answer is not measured; compare reduced and unreduced runs only to ~1e-6. A window that cuts a degenerate cluster leaves the empty cluster next to it with opposite-parity
   admixture from outside the window (8-fold cluster at mu + 0.42 Ha: 4.3e-6 at 20 bands, within at 24): end the band
   window on a complete cluster.
 - Grid registry (egg-box) bounds the DOF of SG15 at 40 / 160 Ha: a rigid translation of CO gives |dEps| up to 1.73e-3
