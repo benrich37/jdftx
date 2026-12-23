@@ -1213,12 +1213,23 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   diffuse empty levels (Al-O slab without fluid: 35 against 12 misses of 309). Per-level values inside exactly
   degenerate sets need the reference's Haux residual below ~1e-8 (a minimizer state from LCAO reaches ~3e-6: compare
   cluster sums), and the Hsub off-diagonal guard (1e-6) refuses many from-LCAO references: give a density-mixing SCF
-  reference. Top-of-window empty bands are not valid (the run warns). MPI agrees to 1e-9 only when the solves stop at
-  the same iteration (fluid slab np 2 vs 1: 4.8e-7, 34 vs 33 iterations, attributed, not measured); a z-spin fluid
-  solve's floor is ~6e-8 Ha/bohr. A z-spin run from LCAO is not bit-reproducible, even at -c 1 (9.3e-7 Ha/bohr), while
+  reference. Top-of-window empty bands are not valid (the run warns). MPI and thread count on a fluid slab (Sc: CANDLE + ions, fixed
+  mu) at residualTol 1e-10, 58 iterations each (2026-12-22): np 2 vs np 1 6.7e-8 Ha/bohr, -c 4 vs -c 1 alone 6.6e-8, so
+  not MPI; the printed true residual floors at 4.5-7e-8 there while dEps keeps converging. The earlier np 2 vs 1 4.8e-7
+  is residualTol 1e-7's convergence error (each 1e-7 solve 4.5-5.6e-7 from the 1e-10 ones). Claim no MPI or thread
+  independence better than ~1e-7 Ha/bohr on fluid cases; a z-spin fluid solve's floor is ~6e-8 Ha/bohr. A z-spin run from LCAO is not bit-reproducible, even at -c 1 (9.3e-7 Ha/bohr), while
   two builds reading one state agree to 3e-11. perturb-test T2 fails on molecules (X floor 2e-5..2.4e-4 from the vacuum;
-  CO with Periodic Coulomb keeps 5.3e-5). Not verified with smearing: supercell = k-mesh, nBands independence, symmetry
-  reduction (their from-LCAO references were refused).
+  CO with Periodic Coulomb keeps 5.3e-5). Verified with smearing from density-mixing references (Al4, 2026-12-22): supercell = k-mesh
+  4.6e-9 Ha/bohr; nBands 5.2e-7 on kept levels (2.5e-8 in the density; the top cluster of each k is not independent,
+  2.5e-5). Symmetry reduction: a perturb-ion run keeps only the operations that leave the displacement invariant, so it
+  cannot read a full-group reference (other k set: "Length of eigenvals was 1600 instead of 2080"); make the reference
+  with `symmetries manual` and the reader's `symmetry-matrix` lines (a `jdftx -n` dry run with `debug Symmetries` prints
+  them) or with `symmetries none`. With the atoms on FFT grid points and the band window ending on a complete degenerate
+  cluster it passes on every kept level (7.0e-7; exact parity sums <= 5.2e-8). At a generic geometry the symmetrized
+  problem differs from the unsymmetrized one (occupied levels 1.1e-6 Ha/bohr, dmu 1.7 %: the operations do not map the
+  grid onto itself). A window that cuts a degenerate cluster leaves the empty cluster next to it with opposite-parity
+  admixture from outside the window (8-fold cluster at mu + 0.42 Ha: 4.3e-6 at 20 bands, within at 24): end the band
+  window on a complete cluster.
 - Grid registry (egg-box) bounds the DOF of SG15 at 40 / 160 Ha: a rigid translation of CO gives |dEps| up to 1.73e-3
   Ha/bohr (0.089 eV/Å), 4.8e-4 (0.025 eV/Å) at `elec-cutoff 40 320` (10 Å box), so it is mostly the density grid. It
   depends on the molecule: NF3 0.0094, NH3 0.0065 eV/Å at 40 / 160; GBRV 20 Ha NF3 0.0016. Reported as the grid
