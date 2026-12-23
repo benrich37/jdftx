@@ -1213,8 +1213,9 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   empty bands at k-points: the SCF creeps to the iteration cap (ZrO2, with and without U), so give no-spin runs
   occupied bands only. With PBE keep atoms off FFT grid points (+U bullet: the |u| kink).
   Smearing (2026-12-22): diffuse levels far above mu (13+ widths, f < ~3e-6) on slabs, and Pt4's empty clusters, miss FD
-  by up to 0.05 eV/Å, with size and sign depending on the FFT grid. The cause was measured in the 2026-12-23 debug round
-  (bullet below): d eps/dR is defined there only to about the miss. Use levels in the density. The XC
+  by up to 0.05 eV/Å, with size and sign depending on the FFT grid. The 2026-12-23 debug round (bullet below) measured
+  the cause on Sgp, Sg and MnH, and 0.88 of the miss on Pt4 (inferred on the other slabs): d eps/dR is defined there
+  only to about the miss. Use levels in the density. The XC
   kernel density cap is 1e-12 without spin and 1e-9 with z-spin (and in the finite-difference kernel mask, ExCorr.cpp
   ~1175, reached only by z-spin meta-GGA or libXC), so a closed shell run as z-spin does not reproduce its no-spin run on
   diffuse empty levels (Al-O slab without fluid: 35 against 12 misses of 309). Per-level values inside exactly
@@ -1235,8 +1236,11 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   cluster it passes on every kept level (7.0e-7; exact parity sums <= 5.2e-8). At a generic geometry the symmetrized
   problem differs from the unsymmetrized one, whatever the band window and solve tolerance (24 bands, solves at 1e-10:
   occupied levels 1.1e-6 Ha/bohr, all kept levels 3.5e-6, dmu 1.8 %): the two reference SCFs already differ in their
-  levels by 2.9e-7 Ha, against 2.8e-8 with the atoms on grid points (the operations' fractional translations are not
-  grid vectors). Each side is the derivative of its own SCF (debug round, bullet below); compare reduced and unreduced
+  levels by 2.9e-7 Ha, against 2.8e-8 with the atoms on grid points. The unsymmetrized SCF breaks the symmetry on an
+  even dense grid (z singled out) and with the atoms off the grid. Fractional translations that are not grid vectors
+  are not the whole cause: the 36^3 diagonal cell has none and still differs by 5e-7 Ha/bohr. On f > 1e-9 levels each
+  side is the derivative of its own SCF
+  (debug round, bullet below). Compare reduced and unreduced
   runs only to ~1e-6. A window that cuts a degenerate cluster leaves the empty cluster next to it with opposite-parity
   admixture from outside the window (8-fold cluster at mu + 0.42 Ha: 4.3e-6 at 20 bands, within at 24): end the band
   window on a complete cluster.
@@ -1249,29 +1253,40 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
       give.
     - It is binned by nXC = n + nCore/nSpins: n_s <= 0 (split by whether the other channel is above the cap), under
       the old caps, then decades.
-    - Its small-t total, not the under-cap bin, predicts what a cap change does.
-  - **Diffuse levels (cause measured on Sgp and Sg; Pt4 0.88 of the miss attributed).** Advisor's statement:
+    - What predicts a cap change depends on the system. On Sgp and MnH the under-cap bin gives the move. On Pt4 the
+      move is 0.643 × the small-t total, an empirical factor.
+  - **Diffuse levels (cause measured on Sgp, Sg and MnH; Pt4 0.88 of the miss attributed).** Advisor's statement:
     "For a level with weight where the XC density n + nCore rings through zero (vacuum-side empty levels of the slabs
     and Pt4, MnH's empty minority levels), eps(R) of the functional as JDFTx evaluates it (density capped at zero) is
     continuous but gains a cube-root onset each time a grid point crosses zero, once per ~1e-5 bohr of the atom's path
     on Sgp and ~2e-6 on MnH; the analytic dEps is the slope at R between two onsets, a finite difference over 1e-3 to
     1e-2 bohr is the mean slope across hundreds of onsets, and the two differ by 0.002 to 0.03 eV/A on these levels
-    with neither in error, so d eps/dR is defined there only to about that." Levels with f > 1e-3 are unaffected.
+    with neither in error, so d eps/dR is defined there only to about that."
+    - Levels with f > 1e-3 stay within 0.005 eV/Å (6346 / 6346).
+    - The 0.002-0.03 range covers the cases examined; Smo's stored misses reach 0.05.
     - Sgp: the miss is all XC (FD(V) − DVscloc reproduces it to ≤ 1.1 %), and delta_n(h)/miss is 0.93-0.97.
-  - **MnH's empty minority level q1 b10 (−0.018 eV/Å): the same mechanism.**
-    - The capped-row bin carries +0.0130 of +0.0138 eV/Å.
-    - The spin kernel's cap (1e-9 against the SCF's 1e-16) adds +0.0020.
-    - A cross term dV_s/dn_s' that the symmetric kernel lacks adds +0.0005. It is not implemented: MINRES needs a
-      symmetric Jacobian.
-  - **Symmetry at a generic geometry: documented.** dEps with symmetries meets its own SCF's FD to 4e-9 Ha/bohr, and
-    the unreduced dEps meets the unreduced FD to 1.5e-8. The gap between them is the unsymmetrized SCF's own symmetry
-    breaking: an even dense grid singles out z, and the atoms sit off the grid. It is up to 8e-7 Ha/bohr on occupied
-    levels. One empty level (q7 b22) is open.
+    - Smo has Sg's signature (analytic < FD). Sm, Sc and Pc (even grids) miss with the other sign or mixed. These
+      four were not run with the diagnostic.
+  - **MnH's empty minority level q1 b10 (−0.018 eV/Å): the same mechanism.** The terms below are at different t, not
+    parts of one sum.
+    - At t = 2.5e-3 the capped-row bin carries +0.0130 of a +0.0138 eV/Å total (FD − analytic at that step +0.0166).
+    - At small t, the spin kernel's cap (1e-9 against the SCF's 1e-16) adds +0.0020.
+    - At small t, a cross term dV_s/dn_s' that the symmetric kernel lacks adds +0.0005. It is not implemented:
+      MINRES needs a symmetric Jacobian.
+    - No FD step referees q1 b10-b12.
+  - **Symmetry at a generic geometry: documented.**
+    - dEps with symmetries meets its own SCF's FD to 4e-9 Ha/bohr.
+    - The unreduced dEps meets the unreduced FD to 1.5e-8 on f > 1e-9 sets (fftbox 37, generic). On empty clusters
+      the two differ by up to 4.1e-6.
+    - The gap between the reduced and unreduced runs is the unsymmetrized SCF's own symmetry breaking: up to 8e-7
+      Ha/bohr on occupied levels and 4.8e-6 on empty ones.
+    - Splittings inside degenerate sets on the reduced side have no FD referee. One empty level (q7 b22) is open.
   - **Kernel caps = `nCutoff` (5fcfb01b) is NOT merged.**
-    - The campaign rerun keeps f > 1e-3 at 6346 / 6346.
+    - The campaign rerun keeps f > 1e-3 within 0.005 eV/Å (6346 / 6346).
     - Pt4's breathing-mode empty clusters go from −0.0129 / −0.0174 to +0.0127 / +0.0124 eV/Å.
-    - Pc q3 b89 and D0's width -> 0 go from pass to fail.
-    - No cap value passes on Pt4. A spin cap of 1e-12 (the no-spin value) is an option that has had no campaign.
+    - Pc q3 b89 and D0's width -> 0 go from pass to fail; P4s b43 and b44 go from fail to pass.
+    - Neither tested cap (1e-12, 1e-16) passes Pt4. A spin cap of 1e-12 (the no-spin value) is an option that has
+      had no campaign.
 - Grid registry (egg-box) bounds the DOF of SG15 at 40 / 160 Ha: a rigid translation of CO gives |dEps| up to 1.73e-3
   Ha/bohr (0.089 eV/Å), 4.8e-4 (0.025 eV/Å) at `elec-cutoff 40 320` (10 Å box), so it is mostly the density grid. It
   depends on the molecule: NF3 0.0094, NH3 0.0065 eV/Å at 40 / 160; GBRV 20 Ha NF3 0.0016. Reported as the grid
