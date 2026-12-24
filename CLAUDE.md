@@ -910,9 +910,11 @@ Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **L
 upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
 Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
 response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
-- Branches (one repo): `analytic_dof` **63dfb7f5** (2026-12-23, debug round: fast-forward to the print-only delta_n
-  diagnostic, `analytic_dof_fix`'s 63dfb7f5 = the tree of `analytic_dof_debug_b`'s 62f701bb) = 8d4c26b5 + that
-  diagnostic. The debug branches are kept, local only:
+- Branches (one repo): `analytic_dof` **1f3e5a83** (2026-12-23, GPU round: fast-forward to `analytic_dof_gpu`'s fix of
+  a GPU use-after-free in the delta_n diagnostic; worktree `~/Desktop/jdftx_hold/jdftx_analytic_dof_gpu`, Mac build
+  `build_analytic_dof_gpu_claude`) = 63dfb7f5 + that fix. 63dfb7f5 (2026-12-23, debug round: fast-forward to the
+  print-only delta_n diagnostic, `analytic_dof_fix`'s 63dfb7f5 = the tree of `analytic_dof_debug_b`'s 62f701bb) =
+  8d4c26b5 + that diagnostic. The debug branches are kept, local only:
   - `analytic_dof_debug_a` a20b2c2c (+ the `DVparts` dump);
   - `analytic_dof_debug_b` c35f9505 (+ env `JDFTX_SPIN_NCUT` / `JDFTX_NOSPIN_NCUT` test knobs);
   - `analytic_dof_fix` 5fcfb01b (kernel caps = SCF cap; NOT merged, see "Debug round").
@@ -1187,8 +1189,8 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   S2_mode, U1 bit-identical to 06ba7000; a no-spin fluid H2O (F1) moves 4.6e-8 Ha/bohr toward FD and a no-spin
   molecule's top empty diffuse level 2.0e-5 Ha/bohr away from FD (1.0e-3 eV/Å): the 8d4c26b5 cap also applies to fixed
   fillings. Cost (Mac, 4 threads, under another job's load): analytic run / FD pair from the stored state 0.25 (Cu slab,
-  299 s against 1215 s) to 0.79 (Al-O slab); memory 1.4x (Pt4, 9.6 GB) to 2.5x (slabs) the SCF's. Never built or run
-  on a GPU. Production recipe: a density-mixing SCF reference as above (Haux residual ~1e-10, top band empty), then one
+  299 s against 1215 s) to 0.79 (Al-O slab); memory 1.4x (Pt4, 9.6 GB) to 2.5x (slabs) the SCF's. On a GPU: the
+  "Perlmutter GPU round" bullet below. Production recipe: a density-mixing SCF reference as above (Haux residual ~1e-10, top band empty), then one
   analytic run per mode reading it; trust levels in the density (f > ~1e-6) and cluster sums; check the printed true
   residual and the Smearing line's WARNINGs.
 - Limits: fractional fillings only through `elec-smearing` with commensurate `perturb-ion` (fixed fractional fillings
@@ -1287,6 +1289,87 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     - Pc q3 b89 and D0's width -> 0 go from pass to fail; P4s b43 and b44 go from fail to pass.
     - Neither tested cap (1e-12, 1e-16) passes Pt4. A spin cap of 1e-12 (the no-spin value) is an option that has
       had no campaign.
+- **Perlmutter GPU round (2026-12-23, team of lead + Fable advisor + two Opus coders + Opus tester; crawfish
+  `analytic_dof/gpu_round_2026-12-23/`, notebook section 10).**
+  - **Builds of record:** `~/jdftx_compile_test/ben/build-gpu-analytic-dof-1f3e5a83` (default: CUDA 13.2, cray-mpich
+    9.1.0) and `build-gpu-managed-analytic-dof-1f3e5a83` (managed: CUDA 12.9, cray-mpich 9.0.1).
+    - Source `jdftx-git-1f3e5a83`, sent by git bundle; no remote is involved.
+    - Script `build-analytic-dof-1f3e5a83.sh default|managed`, a copy of `build-3a385532.sh`. It writes `run_env.sh` and
+      `BUILD_INFO`.
+    - The 63dfb7f5 builds stay beside them.
+    - They are not in `~/jdftx_prod` channels and are not promoted, so perlStuff's `get_exe_cmd` never picks them.
+    - Launch with the build's own `run_env.sh` and `srun <build>/jdftx_gpu`. The `jdftx` in the same dir is the CPU
+      binary.
+  - **Job script** (the tester's `gpu.py job` writes this):
+    - WorkDir and every file on /pscratch, never in home.
+    - Submit with `cd <scratch calc dir> && sbatch job.sh` or `sbatch -D <scratch dir> job.sh`.
+    - Then `sacct -j <id> -X -n -P -o JobID,WorkDir` must show /pscratch.
+```bash
+#!/bin/bash
+#SBATCH -J adof
+#SBATCH -A m4025
+#SBATCH -q debug                 # or regular_ss11 for long runs
+#SBATCH -C gpu                   # gpu&hbm40g only with the managed build, for systems whose default-build peak passes 40 GB
+#SBATCH -N 1
+#SBATCH -t 00:30:00
+#SBATCH --ntasks-per-node=4
+#SBATCH -c 32
+#SBATCH --gpus-per-task=1
+#SBATCH --gpu-bind=none
+case "$PWD" in /pscratch/*) ;; *) echo "WorkDir $PWD is not on /pscratch" >&2; exit 1 ;; esac
+BUILD=$HOME/jdftx_compile_test/ben/build-gpu-analytic-dof-1f3e5a83
+. $BUILD/run_env.sh
+export JDFTX_GPU_SYNC_MPI=1      # required by design (gpuSyncMPI defaults off, core/GpuUtil.cpp:38); not tested without it
+export MPICH_GPU_SUPPORT_ENABLED=1
+export SLURM_CPU_BIND="cores"
+export JDFTX_CACHE_SIZE=40000    # MB per process, as production psubmit.sh
+unset JDFTX_DELTA_N JDFTX_MEMPOOL_SIZE   # delta_n is a print-only diagnostic; keep the default memory pool
+srun -n 4 -c 32 --gpus-per-task=1 --gpu-bind=none $BUILD/jdftx_gpu -c 32 -i in -o out   # no -d: every rank opens the out "w", a late one truncates the banner
+```
+  - **Check in the out:**
+    - the banner `git hash 1f3e5a83`;
+    - `gpuInit: Found compatible cuda device`;
+    - `gpuInit: sync before MPI is on`;
+    - `Run totals: 4 processes, 128 threads, 4 GPUs` (np 4);
+    - then the `dEps` block.
+  - **GPU facts:**
+    - `gpuSyncMPI` is false by default here and in every production commit. ccde9bdc, the fork commit that turns it on
+      by default, is on none of them.
+    - `JDFTX_GPU_SYNC_MPI` set to any value, even 0, turns it on. A bare srun lacks it.
+    - The delta_n diagnostic read freed host memory on the default flavor: `rho[s]->data()` was taken before
+      `integral()`'s `dataPref()` moved the data to the GPU. Its closure was 1.6e+2, against ~1e-16 on the Mac. It is
+      fixed in 1f3e5a83, and dEps was never affected.
+    - `perturb-test` / FD tests segfault on the GPU (upstream `sampleField`), so run them on CPU.
+    - Fluids with ions plus smearing or `target-mu` take host round trips in `zeroNyquist`: slower, not wrong.
+    - Use the managed flavor only where the default does not fit (root research CLAUDE.md node table). This round it took
+      1.13-1.70x the default's time.
+  - **Validation** (from the same stored state; gate 1e-7 Ha/bohr on clusters with f > 1e-9; 50 GPU rows: 32 pass,
+    16 FAIL, 2 undecided):
+    - **Without fluid, nine cases** (harness labels: base N2 / O2 / CO, U1, U2_0, D1, N1, Z1U, P4b): the default GPU
+      build matches the Mac to 1e-11 to 3e-9 at np 1 and np 4.
+    - **Fluid cases that pass (default build):** the GLSSA13 + ions Al-O slab 1.5e-9; the CANDLE molecule 4e-8.
+    - The managed build ran only D1, Z1U, the CANDLE molecule and the GLSSA13 slab among these, and is bitwise equal to
+      the default there.
+    - **CANDLE + ions slabs (Sc: Al-O, fixed N; Pc: Cu(111) + O, fixed mu):** every same-state solve row fails the
+      1e-7 gate or stays undecided. Runs do not reproduce to 1e-7: no Mac pair meets it, and distinct GPU outputs are
+      1.5e-7 to 1.1e-6 apart (one Sc pair 4.4e-8).
+      - Mac against itself, same day: 0.6-2.2e-7 per level.
+      - The same Mac binary, input and state on two days: 5.3-5.9e-7, one-sided on f < 1e-3.
+      - GPU default against the same-day Mac: 1.2-2.9e-7.
+      - Managed: two Sc outputs 1.1e-6 apart, one of them 8e-7 from the Mac. Every managed Sc run is farther from the
+        Mac than any default run (≤ 1.9e-7). This is not shown to be managed-specific; it is unexplained.
+      - The two days' Mac runs form two sets; which is nearer the exact derivative is unknown.
+    - Mechanism not established. Untested: FFTW_MEASURE plan choice, and the FD step in getdVfluid.
+    - Largest difference 6e-5 eV/Å per level, 1.4e-4 per cluster sum. No FD verdict in the density changed.
+    - **Claim for CANDLE + ions slabs:** reproducible to ~6e-7 Ha/bohr per level (~3e-5 eV/Å) on the CPU and the
+      default GPU build, and to ~1.1e-6 with the managed build (one Sc pair).
+  - **Cost and memory on the 9-atom Pc slab** (110 bands, nbasis 11k; 4 A100):
+    - Solve alone: 51 s, against 266 s on the Mac with 4 threads.
+    - The analytic run costs 0.98 of a finite-difference pair (Mac 0.24).
+    - Fluid slabs do not speed up with more processes. D1 without fluid gains 2.9x at np 4.
+    - Peak per GPU: 1.3 GiB at np 4, 2.2 GiB at np 1, so it fits a 40 GB A100 without managed memory.
+    - Production slabs are not tested. The solve needs 1.3-2.5x the SCF's memory, so a slab whose SCF already needs
+      managed memory will not fit the solve on 40 GB (extrapolation).
 - Grid registry (egg-box) bounds the DOF of SG15 at 40 / 160 Ha: a rigid translation of CO gives |dEps| up to 1.73e-3
   Ha/bohr (0.089 eV/Å), 4.8e-4 (0.025 eV/Å) at `elec-cutoff 40 320` (10 Å box), so it is mostly the density grid. It
   depends on the molecule: NF3 0.0094, NH3 0.0065 eV/Å at 40 / 160; GBRV 20 Ha NF3 0.0016. Reported as the grid
