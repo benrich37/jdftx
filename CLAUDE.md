@@ -954,6 +954,12 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   ||A.x + b|| / ||b||" (true residual: trust it over the MINRES line). Files via `dump-name`: `$VAR.dEps` (float64,
   eigenvals layout), `$VAR.dHpert` = C^dH_tot C and `$VAR.dOpert` = C^dO C (complex128, nStates x nBands x nBands,
   column-major). Mixing coefficient (dH_mn - eps_n dO_mn)/(eps_n - eps_m); dHsub's own off-diagonals are gauge-dependent.
+- Full 3N Jacobian (2026-12-23, crawfish `analytic_dof/jacobian.py`): one restart per atom and Cartesian direction from
+  one stored state (`initial-state` skips the SCF, so every run has the same C), J = dEpsDiag (the sorted dEps column is
+  not linear inside a degenerate set); a mode = contract dHpert / dOpert, then block M_mn = dH_mn - (eps_m+eps_n)/2 dO_mn
+  per set. Checked on CO, CH2O, NH3 (GBRV, SG15): J entries to 1e-7 Ha/bohr at residualTol 1e-7. 8d4c26b5's no-spin
+  XC-kernel cap (1e-9 -> 1e-12) moves occupied dEps of ultrasoft molecules in vacuum by up to 2.8e-6 Ha/bohr
+  (1.4e-4 eV/Å; R1 CO measured with `JDFTX_NOSPIN_NCUT=1e-9` on debug_b: back to the stored run to 1.75e-9); SG15 <= 7.7e-8.
 - Checked (Mac, 4 threads; final, 2026-12-17 23:06): the 15 priority molecules (N2, CO, P2, SiO, BF, NO+, CN-, NH3, PH3,
   NF3, CH2O; z-spin O2, S2, SO) on GBRV 20 Ha and SG15 40 Ha against the benchmark's ±0.01 Å central differences: 160 / 164
   levels within 0.005 eV/Å (median 0.0007), 164 / 164 sign classes at 0.05 eV/Å equal to FD and to PySCF CPKS. The 4
