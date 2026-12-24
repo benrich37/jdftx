@@ -910,7 +910,9 @@ Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **L
 upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
 Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
 response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
-- Branches (one repo): `analytic_dof` **1f3e5a83** (2026-12-23, GPU round: fast-forward to `analytic_dof_gpu`'s fix of
+- Branches (one repo): `analytic_dof` **b09c422e** (2026-12-24, force-constant column: fast-forward to `analytic_dof_fc`,
+  worktree `~/Desktop/jdftx_hold/jdftx_analytic_dof_fc`, Mac build `build_analytic_dof_fc_claude` with `jdftx` and `phonon`)
+  = 1f3e5a83 + 13974670 (column), fcccdb14 (Richardson option), b09c422e (empty-band refusal). 1f3e5a83 (2026-12-23, GPU round: fast-forward to `analytic_dof_gpu`'s fix of
   a GPU use-after-free in the delta_n diagnostic; worktree `~/Desktop/jdftx_hold/jdftx_analytic_dof_gpu`, Mac build
   `build_analytic_dof_gpu_claude`) = 63dfb7f5 + that fix. 63dfb7f5 (2026-12-23, debug round: fast-forward to the
   print-only delta_n diagnostic, `analytic_dof_fix`'s 63dfb7f5 = the tree of `analytic_dof_debug_b`'s 62f701bb) =
@@ -960,6 +962,21 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   per set. Checked on CO, CH2O, NH3 (GBRV, SG15): J entries to 1e-7 Ha/bohr at residualTol 1e-7. 8d4c26b5's no-spin
   XC-kernel cap (1e-9 -> 1e-12) moves occupied dEps of ultrasoft molecules in vacuum by up to 2.8e-6 Ha/bohr
   (1.4e-4 eV/Å; R1 CO measured with `JDFTX_NOSPIN_NCUT=1e-9` on debug_b: back to the stored run to 1.75e-9); SG15 <= 7.7e-8.
+- Force-constant column, `perturb-force-column <h> [<richardson>=no]` (2026-12-24, b09c422e; crawfish `jacobian.py k`):
+  after a `perturb-ion` solve, d(dE/dx)/ds in Ha/bohr^2 per unit of the perturb-ion vectors (Cartesian), printed as
+  `dForce` rows and dumped to `$VAR.dForce` (float64, atoms in species order x 3). Central difference of the forces at
+  x +- h*mode with C +- h*(dC + the mode's ultrasoft dCatom), no SCF, in `PerturbationSolver::forceColumn`, which upstream
+  phonon's `dr > 0` route (`SpringConstant::getPhononMatrixColumn`) now calls too (same column to 4.6e-10 on GBRV CO).
+  - Each displaced point is rotated to the Hsub eigenbasis inside the occupied and the empty blocks: `IonInfo.cpp:305`
+    takes Hsub_eigs as the ultrasoft overlap force's Lagrange multipliers, and without the rotation upstream's route was
+    O(1) wrong on ultrasoft atoms (GBRV CO 0.057 Ha/bohr^2).
+  - Refused: smearing, fluids, other or non-perturb-ion perturbations, and any band with F < 1 (the solve leaves the empty
+    bands' dC undetermined; it drifts in long solves: 0.67 Ha/bohr^2 at residualTol 1e-9). Not tried: k-points, spin, +U, MPI.
+  - Use h 1e-3 bohr. Norm-conserving: `richardson yes`, (4 K(h/2) - K(h))/3 (SG15 40 Ha: plain h 1e-3 carries a clean h^2
+    term of the straight C + h dC path, ~290 Ha/bohr^4 x h^2 on O's on-site elements; Richardson leaves 1e-9). GBRV: plain
+    (Richardson adds scatter; its SCF forces are rough at 1e-4 off-site and 1e-3 on-site transverse).
+  - Cost: +10 s on a ~60 s CO restart (Richardson +20 s). Checked on CO, CH2O, NH3: SG15 |K - K^T| <= 2.4e-7, GBRV columns
+    meet same-step SCF central differences to 1e-4, frequencies agree with JDFTx vibrations within their FD error.
 - Checked (Mac, 4 threads; final, 2026-12-17 23:06): the 15 priority molecules (N2, CO, P2, SiO, BF, NO+, CN-, NH3, PH3,
   NF3, CH2O; z-spin O2, S2, SO) on GBRV 20 Ha and SG15 40 Ha against the benchmark's ±0.01 Å central differences: 160 / 164
   levels within 0.005 eV/Å (median 0.0007), 164 / 164 sign classes at 0.05 eV/Å equal to FD and to PySCF CPKS. The 4
