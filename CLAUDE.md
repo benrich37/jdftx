@@ -977,6 +977,47 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     (Richardson adds scatter; its SCF forces are rough at 1e-4 off-site and 1e-3 on-site transverse).
   - Cost: +10 s on a ~60 s CO restart (Richardson +20 s). Checked on CO, CH2O, NH3: SG15 |K - K^T| <= 2.4e-7, GBRV columns
     meet same-step SCF central differences to 1e-4, frequencies agree with JDFTx vibrations within their FD error.
+- **Static orbital forces, `perturb-static [<only>=no]` (2026-12-24, branch `analytic_dof_static` 9e08a840 = b09c422e +
+  709c3bb4 + 9e08a840; local only, NOT merged into `analytic_dof`).** What the user meant by "analytical" orbital forces:
+  the band split of the Hellmann-Feynman force (Bader, Henneker & Cade 1967; "static" in Averill & Painter 1986), not
+  the dynamic d eps/dx above. Worktree `~/Desktop/jdftx_hold/jdftx_analytic_dof_static`, Mac build
+  `build_analytic_dof_static_claude` (banner prints b09c422e; it is 9e08a840; never rebuild it), bundle on top of
+  1f3e5a83 `~/Desktop/jdftx_hold/analytic_dof_static_handoff/analytic_dof_static_9e08a840.bundle`. Spec with the
+  expression term by term: crawfish `analytic_dof/static_round_2026-12-24/SPEC.md`; harness `analytic_dof/static.py`.
+  - Definition: static_n = <psi_n| dH/ds at FIXED Vscloc and fixed U_rhoAtom |psi_n> - eps_n <psi_n| dS/ds |psi_n> =
+    the slope of eps_n when the atoms move and the Hartree + XC (+ fluid) potential stays frozen. In code: a second
+    `dHtau(..., staticOnly = true)` with `dVsclocStatic = Jdag(O(dVlocpsTau))` and its own `E_nAug`, without the four
+    response pieces (Hxc kernel on the moved augmentation density, fluid response, XC kernel on the moved partial
+    core, change of U_rhoAtom). For norm-conserving atoms with no partial core, fluid or +U it equals `CdagdHCatom`.
+  - Input: `perturb-static` beside one commensurate `perturb-ion` mode and no other perturbation (else it dies).
+    `perturb-static yes` returns before the MINRES solve (no dEps table or files; refused with `perturb-force-column`).
+    Add `debug Forces`: without it forceNL is not printed and sum rule A cannot be checked.
+  - Output. Before the solve: the total-force block and a `forceLocElec` block (the orbital part of forceLoc; the
+    run calls `ionicEnergyAndGrad` itself). After the dEps table: `dEpsStatic <q> <band> <eps> <static> <staticDiag>
+    <-eps*dO_nn>` rows (their own table, so dEps parsers are untouched; static = block eigenvalues inside degenerate
+    sets, as dEps) and `Static sum rule: sum w f staticDiag = ..., -F.mode = ..., remainder = ..., -forceLocElec.mode
+    = ..., electrons = ...`. Files `$VAR.dEpsStatic` (layout of dEps), `$VAR.dHstatic` (layout of dHpert, without
+    -eps dO), `$VAR.dOpert`. Units: Ha per unit of the perturb-ion vectors.
+  - Sum rules: (A) sum_q w_q sum_n f staticDiag = -(forceLocElec + forceNL).mode; (B) -F.mode = that sum + remainder,
+    the remainder holding Ewald, D3, partial-core and fluid force terms (never spread over levels). B is an identity of
+    the printed line; A is the check. Bonding verdict (user): sign of the cohesive value c_n = static_n + remainder /
+    N_electrons, never of raw static.
+  - Validated (crawfish `static_tests*.csv`, 1162 rows; Mac): against a frozen-potential finite difference
+    (`fix-electron-potential` on Vscloc(x0) + dV (Vlocps(x0 +- h) - Vlocps(x0)), Richardson of 0.005 / 0.01 bohr) on the
+    32 stored tags of the 15 priority molecules, GBRV and SG15, closed shells and z-spin with empty bands: <= 2.5e-7
+    Ha/bohr (the stored states' SCF residual; 4e-9 from a re-converged N2). A <= 8.5e-11. One-atom passes contracted
+    (`jacobian.mode_deps` on dHstatic / dOpert) = the mode's own run to 4e-11. `yes` = full run to 1.5e-14 in the
+    tables and dHstatic's diagonal. No command: byte-identical to b09c422e on small-box c-BN GBRV. A only (no FD):
+    Si and c-BN at k-points with and without symmetries, +U, GLSSA13, CANDLE + ions, Fermi smearing, bcc Fe2 z-spin +
+    k-points + smearing + U; np 2 = np 1 to 3e-16 (c-BN) and 2e-15 (`yes` with CANDLE).
+  - Known limits. dHstatic's off-diagonal elements between different levels differ by 1e-11 to 1e-10 between two runs
+    of an open-shell ultrasoft state (O2, SO on GBRV): the runs' orbitals differ by a ~1e-9 unitary rotation, also
+    seen in dOpert; diagonals and set blocks are unaffected (cause of the rotation not established). On z-spin states
+    the pass's -F.mode and forceNL differ from a normal run's by 8e-9 to 2e-7 Ha/bohr (the normal run's final Hsub
+    rotation mixes occupied and empty orbitals): use the pass's own force blocks. An SCF's eigenvals file can differ
+    from the eigenvalues recomputed from its wavefunctions (1.7e-8 Ha on GBRV O2): use the pass's eps.
+  - Not tested: phonon, GPU, FD on any k-point / +U / fluid / smearing case, z-spin with a fluid, np > 1 with z-spin or
+    smearing. Cost at 4 threads: a one-atom `yes` pass 21-24 s closed shell, 34-36 s z-spin; peak 5.8-13 GB.
 - Checked (Mac, 4 threads; final, 2026-12-17 23:06): the 15 priority molecules (N2, CO, P2, SiO, BF, NO+, CN-, NH3, PH3,
   NF3, CH2O; z-spin O2, S2, SO) on GBRV 20 Ha and SG15 40 Ha against the benchmark's ±0.01 Å central differences: 160 / 164
   levels within 0.005 eV/Å (median 0.0007), 164 / 164 sign classes at 0.05 eV/Å equal to FD and to PySCF CPKS. The 4
