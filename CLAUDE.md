@@ -1053,8 +1053,18 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     them, and fixed fillings keep their orbitals: spin-restricted C2 (empty sigma_g below the filled pi pair)
     dumps force +0.01745 Ha/bohr against +0.01750 from the energies, where the old build dumped -0.43938 (the
     old global sort left the fillings on the wrong orbitals). Hybrids are excluded because the first version
-    wrote levels 0.16 Ha off on H2 PBE0 (Hsub of `elecEnergyAndGrad` is not the Fock matrix there; not read in
-    the code), so hybrid runs keep the offset. Equal fillings on non-adjacent bands are separate blocks. Not
+    wrote levels 0.16 Ha off on H2 PBE0, so hybrid runs keep the offset. Cause (2026-12-25; crawfish
+    `static_round_2026-12-24/lead_hybrid.py` / `.txt`): `bandMinimize` builds the ACE exchange operator
+    (`prepareHamiltonian`) and marks it ready, and nothing clears `omegaACE` afterwards. With the mark set,
+    `ExactExchange::operator()` takes the ACE branch, which adds exchange to HC only if HC[q] is allocated;
+    `elecEnergyAndGrad` calls it with HC[q] empty, so Hsub gets no exchange (silently) and EXX is the ACE energy of
+    the orbitals the ACE was built from. H2: filled level off by -EXX (0.16325 Ha) to 7.9e-8. With the mark cleared
+    before the fix's final evaluation (test tree `jdftx_scfend_hybtest_claude`, env `JDFTX_SCFEND_HYB=2`, not
+    committed) PBE0 passes: file vs recomputed levels 7.6e-13 Ha.
+    **The stale mark is also a bug without the fix, in 9e08a840 and upstream 34880607**: a hybrid total-energy run
+    with `converge-empty-states yes` computes no full exchange in any electronic solve after the first (H2 PBE0,
+    second ionic step: Etot 2.04e-3 Ha off at the same geometry, gradient without exchange). Not fixed on any
+    branch, not sent upstream; `electronic-scf` (rebuilds the ACE itself) not tested. Equal fillings on non-adjacent bands are separate blocks. Not
     tested: z-spin with k-points, +U, GPU, geometry optimization, fractional fixed fillings.
   - Not tested: phonon, GPU, FD on any k-point / +U / fluid / smearing case, z-spin with a fluid, np > 1 with z-spin or
     smearing, the pinned basis at k-points or np > 1. Cost at 4 threads: a one-atom `yes` pass 21-24 s closed shell,
