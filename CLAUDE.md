@@ -1023,12 +1023,20 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     pass against the contracted 3N passes, all from the basis state, <= 1.9e-12 Ha/bohr in set eigenvalues (Td
     TiCl4's e and t2 included), no pass rotated, eps between passes <= 8.5e-14 Ha. On z-spin states
     the pass's -F.mode and forceNL differ from a normal run's by 8e-9 to 2e-7 Ha/bohr (the normal run's final Hsub
-    rotation mixes occupied and empty orbitals): use the pass's own force blocks. An SCF's eigenvals file can differ
-    from the eigenvalues recomputed from its wavefunctions (1.7e-8 Ha on GBRV O2; the campaign saw 1.2e-6 on TiCl4's
-    Cl 3s set and 1-2e-7 on CH4, converged refs with empty bands, cause not established): use the pass's eps, and
-    check eps between passes, not against the file.
+    rotation mixes occupied and empty orbitals): use the pass's own force blocks. An SCF's eigenvals file differs
+    from the eigenvalues recomputed from its dumped orbitals when the run has empty bands (GBRV O2 2e-8 to 6e-8 Ha, CH4 2e-7,
+    TiCl4 6e-7 to 1.2e-6). Cause (crawfish `static_round_2026-12-24/lead_eps_offset.py`, 2026-12-25): after the
+    variational minimization `setEigenvectors` rotates over occupied and empty bands together and
+    `converge-empty-states` band-minimizes every band in the fixed potential; neither updates the potential, so the
+    file is the spectrum of the minimum's potential and the dumped orbitals carry the density one unmixed SCF step
+    later (band structures in the two fixed potentials reproduce the two sets to 6e-12 Ha). The step overshoots:
+    recomputed levels are -1.4 (CH4), -2.8 (O2), about -4 (TiCl4) times as far from re-converged levels as the
+    file's. A restart at the minimizer's roundoff floor repeats it (TiCl4: another 3e-6 Ha), so never re-converge a
+    ref that way. Effect on a static force: CH4 <= 1.5e-8 Ha/bohr, TiCl4 ~1e-7 (estimate). A pass uses its own eps
+    (consistent with its own H): check eps between passes, not against the file. Not fixed in the code.
   - Not tested: phonon, GPU, FD on any k-point / +U / fluid / smearing case, z-spin with a fluid, np > 1 with z-spin or
-    smearing, the pinned basis at k-points or np > 1. Cost at 4 threads: a one-atom `yes` pass 21-24 s closed shell, 34-36 s z-spin; peak 5.8-13 GB.
+    smearing, the pinned basis at k-points or np > 1. Cost at 4 threads: a one-atom `yes` pass 21-24 s closed shell,
+    34-36 s z-spin; peak 5.8-13 GB.
 - Checked (Mac, 4 threads; final, 2026-12-17 23:06): the 15 priority molecules (N2, CO, P2, SiO, BF, NO+, CN-, NH3, PH3,
   NF3, CH2O; z-spin O2, S2, SO) on GBRV 20 Ha and SG15 40 Ha against the benchmark's ±0.01 Å central differences: 160 / 164
   levels within 0.005 eV/Å (median 0.0007), 164 / 164 sign classes at 0.05 eV/Å equal to FD and to PySCF CPKS. The 4
