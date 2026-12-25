@@ -1036,7 +1036,9 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     (consistent with its own H): check eps between passes, not against the file.
     **Fixed on the local branch `analytic_dof_scfend`** (c84f29d9 = 9e08a840 + one commit, 2026-12-25; worktree
     `~/Desktop/jdftx_hold/jdftx_analytic_dof_scfend`, Mac build `build_analytic_dof_scfend_claude`, `jdftx` only; never
-    pushed, not merged into `analytic_dof`, no bundle). `electronic/ElecMinimizer.cpp` `keepFilledSubspace`: with fixed
+    pushed, not merged into `analytic_dof`, no bundle; it stays unmerged, and the crawfish orbital-Jacobian campaign
+    keeps 9e08a840 with 1f3e5a83 refs, until that campaign finishes: user, 2026-12-25).
+    `electronic/ElecMinimizer.cpp` `keepFilledSubspace`: with fixed
     fillings and the variational minimizer (not `electronic-scf`, not smearing, not hybrids),
     `ElecVars::setEigenvectors(true)` diagonalizes Hsub separately in each run of bands with equal fillings, and
     `convergeEmptyStates` puts the filled bands back after `bandMinimize`, keeps the top nEmpty eigenvectors of
