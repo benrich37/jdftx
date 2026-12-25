@@ -1015,15 +1015,20 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     passes from one reference differ by a rotation of about (Hsub noise, 1e-16 to 4e-16 Ha) / (the set's leftover
     splitting). GBRV O2 and SO (pi pairs split 1e-7 Ha by the grid): ~1e-9, seen as 1e-11 to 1e-10 in dHstatic's and
     dOpert's off-diagonals; diagonals and set blocks unaffected. For an exactly degenerate set the passes' bases would
-    differ and a contraction of 3N passes would get that set's splitting wrong (not tested). To pin one basis: one
+    differ and a contraction of 3N passes would get that set's splitting wrong. To pin one basis: one
     `perturb-static yes` pass with `State` in `dump End` writes the rotated orbitals; passes with that state as
     `initial-state` print no "Diagonalizing Hsub" line and agree to 8e-16 in the whole dHstatic (GBRV SO; crawfish
-    `static_round_2026-12-24/lead_basis.py`). On z-spin states
+    `static_round_2026-12-24/lead_basis.py`). It holds on exactly degenerate sets (the orbital-Jacobian campaign's
+    runs, reported 2026-12-24, office cluster, CH4 and TiCl4 with empty bands, GBRV and SG15): one random all-atom
+    pass against the contracted 3N passes, all from the basis state, <= 1.9e-12 Ha/bohr in set eigenvalues (Td
+    TiCl4's e and t2 included), no pass rotated, eps between passes <= 8.5e-14 Ha. On z-spin states
     the pass's -F.mode and forceNL differ from a normal run's by 8e-9 to 2e-7 Ha/bohr (the normal run's final Hsub
     rotation mixes occupied and empty orbitals): use the pass's own force blocks. An SCF's eigenvals file can differ
-    from the eigenvalues recomputed from its wavefunctions (1.7e-8 Ha on GBRV O2): use the pass's eps.
+    from the eigenvalues recomputed from its wavefunctions (1.7e-8 Ha on GBRV O2; the campaign saw 1.2e-6 on TiCl4's
+    Cl 3s set and 1-2e-7 on CH4, converged refs with empty bands, cause not established): use the pass's eps, and
+    check eps between passes, not against the file.
   - Not tested: phonon, GPU, FD on any k-point / +U / fluid / smearing case, z-spin with a fluid, np > 1 with z-spin or
-    smearing. Cost at 4 threads: a one-atom `yes` pass 21-24 s closed shell, 34-36 s z-spin; peak 5.8-13 GB.
+    smearing, the pinned basis at k-points or np > 1. Cost at 4 threads: a one-atom `yes` pass 21-24 s closed shell, 34-36 s z-spin; peak 5.8-13 GB.
 - Checked (Mac, 4 threads; final, 2026-12-17 23:06): the 15 priority molecules (N2, CO, P2, SiO, BF, NO+, CN-, NH3, PH3,
   NF3, CH2O; z-spin O2, S2, SO) on GBRV 20 Ha and SG15 40 Ha against the benchmark's ±0.01 Å central differences: 160 / 164
   levels within 0.005 eV/Å (median 0.0007), 164 / 164 sign classes at 0.05 eV/Å equal to FD and to PySCF CPKS. The 4
