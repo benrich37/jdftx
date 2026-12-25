@@ -1034,7 +1034,7 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     file's. A restart at the minimizer's roundoff floor repeats it (TiCl4: another 3e-6 Ha), so never re-converge a
     ref that way. Effect on a static force: CH4 <= 1.5e-8 Ha/bohr, TiCl4 ~1e-7 (estimate). A pass uses its own eps
     (consistent with its own H): check eps between passes, not against the file.
-    **Fixed on the local branch `analytic_dof_scfend`** (c84f29d9 = 9e08a840 + one commit, 2026-12-25; worktree
+    **Fixed on the local branch `analytic_dof_scfend`** (c84f29d9 = 9e08a840 + one commit, 2026-12-25; head ce215de4 since the hybrid repair below; worktree
     `~/Desktop/jdftx_hold/jdftx_analytic_dof_scfend`, Mac build `build_analytic_dof_scfend_claude`, `jdftx` only; never
     pushed, not merged into `analytic_dof`, no bundle; it stays unmerged, and the crawfish orbital-Jacobian campaign
     keeps 9e08a840 with 1f3e5a83 refs, until that campaign finishes: user, 2026-12-25).
@@ -1063,8 +1063,14 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     committed) PBE0 passes: file vs recomputed levels 7.6e-13 Ha.
     **The stale mark is also a bug without the fix, in 9e08a840 and upstream 34880607**: a hybrid total-energy run
     with `converge-empty-states yes` computes no full exchange in any electronic solve after the first (H2 PBE0,
-    second ionic step: Etot 2.04e-3 Ha off at the same geometry, gradient without exchange). Not fixed on any
-    branch, not sent upstream; `electronic-scf` (rebuilds the ACE itself) not tested. Equal fillings on non-adjacent bands are separate blocks. Not
+    second ionic step: Etot 2.04e-3 Ha off at the same geometry, gradient without exchange). **Repaired on
+    `analytic_dof_scfend` = ce215de4** (2026-12-25, one commit on c84f29d9; local only; user: "Commit root fix"):
+    `bandMinimize` calls `ExactExchange::clearACE()` when it built the ACE itself (`loopOuter`) and the run is not
+    fixed-H, and `keepFilledSubspace` no longer excludes hybrids. H2 PBE0 with that build: file vs recomputed levels
+    7.6e-13 Ha; two ionic steps with converge-empty-states follow the old build's run without it to 1.1e-9 Ha
+    (smeared: 2.1e-8); `electronic-scf` = old build to 6.6e-9 Ha; PBE CH4 reproduces c84f29d9. Hybrids tested on H2
+    only (no k-points, spin, range separation, np > 1, fluid). Every other branch and upstream still have the bug; not
+    sent upstream. Equal fillings on non-adjacent bands are separate blocks. Not
     tested: z-spin with k-points, +U, GPU, geometry optimization, fractional fixed fillings.
   - Not tested: phonon, GPU, FD on any k-point / +U / fluid / smearing case, z-spin with a fluid, np > 1 with z-spin or
     smearing, the pinned basis at k-points or np > 1. Cost at 4 threads: a one-atom `yes` pass 21-24 s closed shell,
