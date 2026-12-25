@@ -1033,7 +1033,27 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     recomputed levels are -1.4 (CH4), -2.8 (O2), about -4 (TiCl4) times as far from re-converged levels as the
     file's. A restart at the minimizer's roundoff floor repeats it (TiCl4: another 3e-6 Ha), so never re-converge a
     ref that way. Effect on a static force: CH4 <= 1.5e-8 Ha/bohr, TiCl4 ~1e-7 (estimate). A pass uses its own eps
-    (consistent with its own H): check eps between passes, not against the file. Not fixed in the code.
+    (consistent with its own H): check eps between passes, not against the file.
+    **Fixed on the local branch `analytic_dof_scfend`** (c84f29d9 = 9e08a840 + one commit, 2026-12-25; worktree
+    `~/Desktop/jdftx_hold/jdftx_analytic_dof_scfend`, Mac build `build_analytic_dof_scfend_claude`, `jdftx` only; never
+    pushed, not merged into `analytic_dof`, no bundle). `electronic/ElecMinimizer.cpp` `keepFilledSubspace`: with fixed
+    fillings and the variational minimizer (not `electronic-scf`, not smearing, not hybrids),
+    `ElecVars::setEigenvectors(true)` diagonalizes Hsub separately in each run of bands with equal fillings, and
+    `convergeEmptyStates` puts the filled bands back after `bandMinimize`, keeps the top nEmpty eigenvectors of
+    X^O X (X = the new bands projected off the filled ones; those eigenvalues are exactly 1) as the empty bands,
+    then `elecEnergyAndGrad` + `setEigenvectors(true)`. Tested on the Mac (crawfish
+    `static_round_2026-12-24/lead_scfend.py` / `.txt`): file against levels recomputed from the dumped orbitals
+    1.6e-13 Ha on GBRV O2 / CH4 / TiCl4 (old 6e-8 to 6e-7), Si 2x2x2 4e-12 (np 2 1e-11), LinearPCM H2O 3e-9 (old
+    1.5e-7); energies as the old build's to 6e-12 Ha; a same-input restart moves no level; a `perturb-static` pass
+    by 9e08a840 from such a ref does no start-up rotation and its eps equal the file to 5e-11 Ha. Smearing,
+    density mixing and no-empty-band runs agree with the old build to the scatter of two SCFs; PBE0 is
+    bit-identical. The eigenvals file is now sorted within the filled and within the empty bands, not across
+    them, and fixed fillings keep their orbitals: spin-restricted C2 (empty sigma_g below the filled pi pair)
+    dumps force +0.01745 Ha/bohr against +0.01750 from the energies, where the old build dumped -0.43938 (the
+    old global sort left the fillings on the wrong orbitals). Hybrids are excluded because the first version
+    wrote levels 0.16 Ha off on H2 PBE0 (Hsub of `elecEnergyAndGrad` is not the Fock matrix there; not read in
+    the code), so hybrid runs keep the offset. Equal fillings on non-adjacent bands are separate blocks. Not
+    tested: z-spin with k-points, +U, GPU, geometry optimization, fractional fixed fillings.
   - Not tested: phonon, GPU, FD on any k-point / +U / fluid / smearing case, z-spin with a fluid, np > 1 with z-spin or
     smearing, the pinned basis at k-points or np > 1. Cost at 4 threads: a one-atom `yes` pass 21-24 s closed shell,
     34-36 s z-spin; peak 5.8-13 GB.
