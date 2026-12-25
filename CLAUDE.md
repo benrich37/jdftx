@@ -1010,9 +1010,15 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     tables and dHstatic's diagonal. No command: byte-identical to b09c422e on small-box c-BN GBRV. A only (no FD):
     Si and c-BN at k-points with and without symmetries, +U, GLSSA13, CANDLE + ions, Fermi smearing, bcc Fe2 z-spin +
     k-points + smearing + U; np 2 = np 1 to 3e-16 (c-BN) and 2e-15 (`yes` with CANDLE).
-  - Known limits. dHstatic's off-diagonal elements between different levels differ by 1e-11 to 1e-10 between two runs
-    of an open-shell ultrasoft state (O2, SO on GBRV): the runs' orbitals differ by a ~1e-9 unitary rotation, also
-    seen in dOpert; diagonals and set blocks are unaffected (cause of the rotation not established). On z-spin states
+  - Known limits. **Passes with empty bands pick their basis at start-up**: when the read state's Hsub has an in-block
+    off-diagonal > 1e-8, the 417b5410 block diagonalization (static and dynamic runs alike) rotates the orbitals, so two
+    passes from one reference differ by a rotation of about (Hsub noise, 1e-16 to 4e-16 Ha) / (the set's leftover
+    splitting). GBRV O2 and SO (pi pairs split 1e-7 Ha by the grid): ~1e-9, seen as 1e-11 to 1e-10 in dHstatic's and
+    dOpert's off-diagonals; diagonals and set blocks unaffected. For an exactly degenerate set the passes' bases would
+    differ and a contraction of 3N passes would get that set's splitting wrong (not tested). To pin one basis: one
+    `perturb-static yes` pass with `State` in `dump End` writes the rotated orbitals; passes with that state as
+    `initial-state` print no "Diagonalizing Hsub" line and agree to 8e-16 in the whole dHstatic (GBRV SO; crawfish
+    `static_round_2026-12-24/lead_basis.py`). On z-spin states
     the pass's -F.mode and forceNL differ from a normal run's by 8e-9 to 2e-7 Ha/bohr (the normal run's final Hsub
     rotation mixes occupied and empty orbitals): use the pass's own force blocks. An SCF's eigenvals file can differ
     from the eigenvalues recomputed from its wavefunctions (1.7e-8 Ha on GBRV O2): use the pass's eps.
