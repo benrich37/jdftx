@@ -913,7 +913,10 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
 - Branches (one repo): `analytic_dof` **ce215de4** since 2026-12-26 (fast-forward to `analytic_dof_scfend`, user:
   "Merge locally", after the crawfish orbital-Jacobian campaign finished: b09c422e + 709c3bb4 and 9e08a840 (static
   orbital forces) + c84f29d9 (end-of-SCF fix) + ce215de4 (hybrid repair); local only, never pushed; Mac build
-  `build_analytic_dof_scfend_claude`, `jdftx` only; the harness regressions were not rerun on it). Before:
+  `build_analytic_dof_scfend_claude`, `jdftx` only; the crawfish harness regressions were rerun on it 2026-12-26 and pass: Si, c-BN, +U and the static
+  c-BN case print the stored tables digit for digit, LinearPCM 1e-9, z-spin O2 crystal with empty bands 1.2e-7,
+  N2 / O2 / CO against b09c422e <= 8.2e-7 Ha/bohr (O2's top empty band; filled levels <= 3.8e-8); crawfish
+  `anl/dof_papers/analytic_dof/static_round_2026-12-24/lead_merged_regress.py`). Before:
   **b09c422e** (2026-12-24, force-constant column: fast-forward to `analytic_dof_fc`,
   worktree `~/Desktop/jdftx_hold/jdftx_analytic_dof_fc`, Mac build `build_analytic_dof_fc_claude` with `jdftx` and `phonon`)
   = 1f3e5a83 + 13974670 (column), fcccdb14 (Richardson option), b09c422e (empty-band refusal). 1f3e5a83 (2026-12-23, GPU round: fast-forward to `analytic_dof_gpu`'s fix of
