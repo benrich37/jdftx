@@ -910,7 +910,11 @@ Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **L
 upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
 Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
 response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
-- Branches (one repo): `analytic_dof` **b09c422e** (2026-12-24, force-constant column: fast-forward to `analytic_dof_fc`,
+- Branches (one repo): `analytic_dof` **ce215de4** since 2026-12-26 (fast-forward to `analytic_dof_scfend`, user:
+  "Merge locally", after the crawfish orbital-Jacobian campaign finished: b09c422e + 709c3bb4 and 9e08a840 (static
+  orbital forces) + c84f29d9 (end-of-SCF fix) + ce215de4 (hybrid repair); local only, never pushed; Mac build
+  `build_analytic_dof_scfend_claude`, `jdftx` only; the harness regressions were not rerun on it). Before:
+  **b09c422e** (2026-12-24, force-constant column: fast-forward to `analytic_dof_fc`,
   worktree `~/Desktop/jdftx_hold/jdftx_analytic_dof_fc`, Mac build `build_analytic_dof_fc_claude` with `jdftx` and `phonon`)
   = 1f3e5a83 + 13974670 (column), fcccdb14 (Richardson option), b09c422e (empty-band refusal). 1f3e5a83 (2026-12-23, GPU round: fast-forward to `analytic_dof_gpu`'s fix of
   a GPU use-after-free in the delta_n diagnostic; worktree `~/Desktop/jdftx_hold/jdftx_analytic_dof_gpu`, Mac build
@@ -1036,8 +1040,8 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
     (consistent with its own H): check eps between passes, not against the file.
     **Fixed on the local branch `analytic_dof_scfend`** (c84f29d9 = 9e08a840 + one commit, 2026-12-25; head ce215de4 since the hybrid repair below; worktree
     `~/Desktop/jdftx_hold/jdftx_analytic_dof_scfend`, Mac build `build_analytic_dof_scfend_claude`, `jdftx` only; never
-    pushed, not merged into `analytic_dof`, no bundle; it stays unmerged, and the crawfish orbital-Jacobian campaign
-    keeps 9e08a840 with 1f3e5a83 refs, until that campaign finishes: user, 2026-12-25).
+    pushed, no bundle; merged into the local `analytic_dof` by fast-forward on 2026-12-26, once the crawfish
+    orbital-Jacobian campaign had finished on 9e08a840 with 1f3e5a83 refs: user, 2026-12-26).
     `electronic/ElecMinimizer.cpp` `keepFilledSubspace`: with fixed
     fillings and the variational minimizer (not `electronic-scf`, not smearing, not hybrids),
     `ElecVars::setEigenvectors(true)` diagonalizes Hsub separately in each run of bands with equal fillings, and
