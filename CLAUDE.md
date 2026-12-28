@@ -910,7 +910,11 @@ Mac (arm64) session, 2026-12-17 (team lead + advisor + two coders + tester). **L
 upstream** (user: "These changes will not be requested for upstream"). Gives the dynamic orbital force d eps_n/dx of each
 Kohn-Sham level from one `perturb-ion` linear-response solve (explicit pseudopotential term + self-consistent Hxc
 response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research/crawfish/anl/dof_papers/analytic_dof/`).
-- Branches (one repo): `analytic_dof` **ce215de4** since 2026-12-26 (fast-forward to `analytic_dof_scfend`, user:
+- Branches (one repo): `analytic_dof` **b2a59f5a** since 2026-12-27 (fast-forward to `analytic_dof_fcempty`, user:
+  "Merge + warning", after the empty-band round: ce215de4 + 93e86fc4 (force column with empty bands and open shells) +
+  ae619cf2 (gauge block of dC removed) + b2a59f5a (true-residual warning); perturb/ and the command doc only; local only,
+  never pushed; worktree `~/Desktop/jdftx_hold/jdftx_analytic_dof_fcempty`, Mac build `build_analytic_dof_fcwarn_claude`
+  with `jdftx` and `phonon`; force-column bullet below). Before: **ce215de4** since 2026-12-26 (fast-forward to `analytic_dof_scfend`, user:
   "Merge locally", after the crawfish orbital-Jacobian campaign finished: b09c422e + 709c3bb4 and 9e08a840 (static
   orbital forces) + c84f29d9 (end-of-SCF fix) + ce215de4 (hybrid repair); local only, never pushed; Mac build
   `build_analytic_dof_scfend_claude`, `jdftx` only; the crawfish harness regressions were rerun on it 2026-12-26 and pass: Si, c-BN, +U and the static
@@ -974,11 +978,25 @@ response, -eps dS for ultrasoft), for the crawfish DOF benchmark (`~/vs/research
   `dForce` rows and dumped to `$VAR.dForce` (float64, atoms in species order x 3). Central difference of the forces at
   x +- h*mode with C +- h*(dC + the mode's ultrasoft dCatom), no SCF, in `PerturbationSolver::forceColumn`, which upstream
   phonon's `dr > 0` route (`SpringConstant::getPhononMatrixColumn`) now calls too (same column to 4.6e-10 on GBRV CO).
-  - Each displaced point is rotated to the Hsub eigenbasis inside the occupied and the empty blocks: `IonInfo.cpp:305`
-    takes Hsub_eigs as the ultrasoft overlap force's Lagrange multipliers, and without the rotation upstream's route was
-    O(1) wrong on ultrasoft atoms (GBRV CO 0.057 Ha/bohr^2).
-  - Refused: smearing, fluids, other or non-perturb-ion perturbations, and any band with F < 1 (the solve leaves the empty
-    bands' dC undetermined; it drifts in long solves: 0.67 Ha/bohr^2 at residualTol 1e-9). Not tried: k-points, spin, +U, MPI.
+  - Each displaced point is rotated to the Hsub eigenbasis within each run of equal fillings (`setEigenvectors(true)`,
+    bands kept in their slots), with no energy evaluation after it: `IonInfo.cpp:305` takes Hsub_eigs as the ultrasoft
+    overlap force's Lagrange multipliers, and without the rotation upstream's route was O(1) wrong on ultrasoft atoms
+    (GBRV CO 0.057 Ha/bohr^2). b09c422e re-evaluated the energy after its rotation, which re-diagonalized the whole Hsub
+    and gave the filled slots full-matrix eigenvalues there: the only way empty bands reached the column (dC and dCatom
+    have exactly zero empty columns).
+  - **Empty bands and open shells (z-spin, integer fillings) work since 93e86fc4** (merged 2026-12-27, crawfish
+    `analytic_dof/fc_empty_round_2026-12-26/`). Stops (`die_alone`) when a state has a filled band above an empty one
+    (z-spin open shell in a phonon supercell > 1, a fillings file with a hole). At residualTol 1e-7: GBRV CO 8 vs 5 bands
+    1.3e-8, SG15 2.8e-9 Ha/bohr^2; the O2 triplet passes on SG15 (|K - K^T| 1.2e-9, axial symmetry 5e-7) and on GBRV
+    but axial symmetry 4.4e-4, which GBRV's own SCF forces break the same way.
+  - **Keep residualTol at 1e-7 with empty bands.** At 1e-9 MINRES reports its tolerance while the true residual climbs to
+    1.3-8.4e-6 (300 iterations against 39) and the solve grows dC's gauge block (C^O dC inside the filled bands, 125
+    against 0.24); the column takes O(h^2 |A|^2) from it, 0.077 Ha/bohr^2 on GBRV CO. ae619cf2 removes that block before
+    displacing (0.077 -> 5.9e-6; all-filled columns move by <= 2.4e-7, the same h^2 term, so they differ from b09c422e's
+    by that much); dEps of such a solve are off too (5.2e-7 Ha/bohr). b2a59f5a prints `WARNING: perturb-force-column:
+    ...` when the true residual is above 2e-7 (runs at 1e-7 end at <= 7.3e-8); phonon's route has no warning. Cause of
+    the drift not isolated.
+  - Refused: smearing, fluids, other or non-perturb-ion perturbations, non-integer fillings. Not tried: k-points, +U, MPI.
   - Use h 1e-3 bohr. Norm-conserving: `richardson yes`, (4 K(h/2) - K(h))/3 (SG15 40 Ha: plain h 1e-3 carries a clean h^2
     term of the straight C + h dC path, ~290 Ha/bohr^4 x h^2 on O's on-site elements; Richardson leaves 1e-9). GBRV: plain
     (Richardson adds scatter; its SCF forces are rough at 1e-4 off-site and 1e-3 on-site transverse).
